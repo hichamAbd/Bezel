@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Bezel — Samsung Tizen TV web-app wrapper (the installable .wgt).
+
+  This is a HOSTED web app: it loads the real UI from your GitHub Pages
+  site, which caches itself for offline use after the first launch. That
+  is what lets "Check updates" pull new builds with no PC reinstall.
+
+  If you would rather have the UI baked into the .wgt (offline from the
+  very first second, but every update needs a PC reinstall), see
+  tizen/README.md -> "Bundled (fully offline) variant".
+
+  The privileges below are what the capabilities layer needs:
+    application.launch / application.info  -> list & open your TV apps
+    tv.window / tv.audio                   -> show HDMI inputs full screen
+    tv.inputdevice                         -> receive remote-control keys
+    internet                               -> load the hosted UI + updates
+  NOTE: the app id / package may be rewritten by the signing tool.
+-->
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="https://hichamabd.github.io/Bezel" version="0.1.0" viewmodes="maximized">
+  <tizen:application id="BezeLLaunc.Bezel" package="BezeLLaunc" required_version="6.0"/>
+  <content src="https://hichamabd.github.io/Bezel/"/>
+  <name>Bezel</name>
+  <author>hichamAbd</author>
+  <description>A fast, private, offline launcher for Samsung Tizen TVs.</description>
+  <icon src="icon.png"/>
+
+  <!-- allow the hosted origin -->
+  <access origin="https://hichamabd.github.io" subdomains="true"/>
+  <tizen:allow-navigation>https://hichamabd.github.io</tizen:allow-navigation>
+
+  <!-- privileges -->
+  <tizen:privilege name="http://tizen.org/privilege/internet"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+  <tizen:privilege name="http://tizen.org/privilege/application.info"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.window"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.audio"/>
+  <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+
+  <tizen:profile name="tv"/>
+  <tizen:setting screen-orientation="landscape" context-menu="disable"
+                 background-support="disable" encryption="disable"
+                 install-location="auto" hwkey-event="enable"/>
+</widget>

@@ -1,0 +1,41 @@
+name: Build Bezel .wgt
+
+# Rebuilds the installable wrapper whenever the Tizen config changes,
+# and publishes it to the "launcher" release so the Install guide's
+# "latest" link always points at a fresh download.
+on:
+  workflow_dispatch:
+  push:
+    branches: [gh-pages]
+    paths: ['tizen/config.xml', 'tizen/icon.png']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Package .wgt
+        run: |
+          cd tizen
+          zip -X -q ../bezel.wgt config.xml icon.png
+          cd ..
+          unzip -l bezel.wgt
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: bezel-wgt
+          path: bezel.wgt
+
+      - name: Publish to the 'launcher' release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete launcher --yes --cleanup-tag 2>/dev/null || true
+          gh release create launcher bezel.wgt \
+            --title "Bezel launcher (.wgt)" \
+            --notes "Install with Apps2Samsung or Tizen Studio — see INSTALL.md. This file points at the hosted UI, so the UI itself updates without reinstalling."
