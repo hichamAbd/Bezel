@@ -44,10 +44,13 @@ export const Nav = {
   move(dir){
     if(!this.current){ this.refresh(); return; }
     const from = this._rect(this.current);
+    const horizontal = (dir==='left' || dir==='right');
     let best=null, bestScore=Infinity;
     for(const el of this._items()){
       if(el===this.current) continue;
       const t = this._rect(el);
+      // left/right stay on the same row: the target must overlap vertically
+      if(horizontal && (t.r.bottom <= from.r.top + 2 || t.r.top >= from.r.bottom - 2)) continue;
       const dx = t.cx-from.cx, dy = t.cy-from.cy;
       let primary, cross;
       if(dir==='left'){ if(dx > -8) continue; primary=-dx; cross=Math.abs(dy); }
@@ -72,10 +75,14 @@ export const Nav = {
       if(ENTER_KEYS.has(code)){ e.preventDefault(); this.activate(); return; }
       if(BACK_KEYS.has(code)){ e.preventDefault(); if(this.onBack) this.onBack(); return; }
     });
-    // pointer focus for mouse testing
-    document.addEventListener('mouseover', (e)=>{
+    // pointer focus (mouse testing / pointer remotes): only when the pointer really moves,
+    // so a resting cursor can't steal focus after the screen re-renders.
+    let lx = -1, ly = -1;
+    document.addEventListener('pointermove', (e)=>{
+      if(e.clientX === lx && e.clientY === ly) return;
+      lx = e.clientX; ly = e.clientY;
       const f = e.target.closest && e.target.closest('.focusable');
-      if(f && this.root.contains(f)) this.focus(f);
+      if(f && this.root.contains(f) && f !== this.current) this.focus(f);
     });
   },
 };

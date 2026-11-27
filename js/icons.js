@@ -63,6 +63,11 @@ export const DEVICE_CATALOG = [
 
 export function iconSvg(key){ return DEVICE_ICONS[key] || DEVICE_ICONS['hdmi']; }
 
+/* Studio pictures rendered by tools/render (one per catalogue key). */
+export function catalogEntry(key){ return DEVICE_CATALOG.find(c => c.key === key) || null; }
+export function pictureFor(key){ return catalogEntry(key) ? `./img/devices/${key}.webp` : null; }
+export function backdropFor(key){ return catalogEntry(key) ? `./img/devices/${key}-bg.webp` : null; }
+
 /* App tile mark: first letter, or a user image if present. */
 export function appGlyph(app){
   if (app.image) return `<img src="${app.image}" alt="">`;

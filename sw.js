@@ -6,8 +6,12 @@
    version so a bumped build replaces the old cache cleanly.
    ============================================================ */
 
-const CACHE = 'bezel-v0.1.0';
+const CACHE = 'bezel-v0.2.0';
+const DEVICES = ['xbox','switch2','shield','ps5','ps4','appletv','firetv','chromecast',
+                 'bluray','pc','receiver','retro','cable','generic'];
+const PICTURES = DEVICES.flatMap(k => [`./img/devices/${k}.webp`, `./img/devices/${k}-bg.webp`]);
 const SHELL = [
+  ...PICTURES,
   './',
   './index.html',
   './css/bezel.css',

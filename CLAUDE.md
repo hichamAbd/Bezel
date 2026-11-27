@@ -22,9 +22,15 @@ root** later.
   not cute.
 - **Telemetry:** no DNS blocklist for now (he runs no Pi-hole). In-app guided
   Settings checklist + documented root path. See PRIVACY.md.
-- **Pictures:** each input has a user-fillable **picture slot** (overrides the
-  line icon). Original device illustrations ship as defaults. "Later add" — slot
-  is built, art can grow.
+- **Pictures:** he wants *us* to supply the pictures (no uploads). Each input tile
+  shows an original studio-lit render of its device type (img/devices/<key>.webp),
+  and the focused input fades its soft version (<key>-bg.webp) into the page
+  background. Renders are generic forms — never a brand's real product design,
+  photo or logo. Line icons remain only as a load-failure fallback.
+  To add/change a device: add a scene in tools/render/devices.html (DEVICE == n)
+  + an entry in its DEVICES table and in js/icons.js DEVICE_CATALOG, then run
+  `python3 tools/render/render.py --keys <key>` (headless Chrome, WebGL2), add the
+  key to DEVICES in sw.js, bump versions.
 - **Shelf:** yes, add a Bezel tile.
 
 ## Architecture (the important part)
@@ -55,6 +61,9 @@ changes (it only points at the Pages URL).
 ## To change Bezel
 Edit the relevant `js/` module (they're small and focused). Re-run the headless
 test (serve the folder, load in Chrome at 1920×1080, check console + screenshots).
+Drive it with **arrow keys + Enter + Escape only** — that is the TV remote. Every
+focusable needs a stable `data-fid` so focus survives re-renders; left/right only
+move within a row; the home focus root is `#main` (header + rows + footer).
 Bump version, push to `gh-pages`. Update the Shelf entry only if the name/purpose
 /URL changes.
 

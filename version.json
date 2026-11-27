@@ -1,12 +1,12 @@
 {
-  "version": "0.1.0",
+  "version": "0.2.0",
   "date": "2026-11-27",
   "notes": [
-    "First release.",
-    "Inputs, apps and settings on one instrument-style home screen.",
-    "Ambient background follows the highlighted tile.",
-    "Calendar themes: seasons, New Year, August birthday.",
-    "Guided no-root privacy checklist.",
-    "Offline support and GitHub update check."
+    "Studio pictures for every input device instead of line icons.",
+    "The highlighted device now fades into the whole background.",
+    "Bigger input tiles; all four HDMI ports always shown.",
+    "Settings: pick each input's device and see its picture as you cycle.",
+    "Remote fix: arrow keys now reach Settings, Tizen Home and Check Updates.",
+    "Focus stays put when you change a setting."
   ]
 }

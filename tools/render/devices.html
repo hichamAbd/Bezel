@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Bezel — device picture renderer</title>
+<!--
+  Renders Bezel's input pictures: original, generic device forms lit like a
+  product photo (key softbox, coloured rim light, glossy floor). Pure SDF
+  ray-marching in a WebGL2 fragment shader — no models, no photos, no logos.
+
+  Used by tools/render/render.py, which calls window.renderDevice(key) for each
+  device and saves img/devices/<key>.webp + <key>-bg.webp.
+  To add a device: add a scene block below (DEVICE == n) and an entry in DEVICES.
+-->
+</head>
+<body style="margin:0;background:#000">
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec2 aPos;
+void main(){ gl_Position = vec4(aPos, 0.0, 1.0); }
+</script>
+
+<script id="fs-common" type="x-shader/x-fragment">
+precision highp float;
+out vec4 fragColor;
+uniform vec2  uRes;
+uniform vec3  uEye, uTarget, uDev;   // camera + device centre
+uniform float uFov;
+uniform vec3  uHue;   // rim light colour (linear)
+uniform vec3  uLed;   // device emissive colour (linear)
+
+#define MAT_FLOOR  0.
+#define MAT_MATTE  1.
+#define MAT_SATIN  2.
+#define MAT_GLOSS  3.
+#define MAT_METAL  4.
+#define MAT_LED    5.
+#define MAT_WLED   6.
+#define MAT_SCREEN 7.
+#define MAT_DISC   8.
+#define MAT_RUBBER 9.
+#define MAT_GREY   10.
+#define MAT_DMETAL 11.
+
+float gGlowA, gGlowW;   // distance to accent / white emitters (set in scene)
+
+/* ---------- SDF toolkit ---------- */
+float sdBox(vec3 p, vec3 b){ vec3 q=abs(p)-b; return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0); }
+float sdRBox(vec3 p, vec3 b, float r){ vec3 q=abs(p)-(b-r); return length(max(q,0.0))+min(max(q.x,max(q.y,q.z)),0.0)-r; }
+float sdBox2(vec2 p, vec2 b){ vec2 d=abs(p)-b; return length(max(d,0.0))+min(max(d.x,d.y),0.0); }
+float sdCylY(vec3 p, float r, float h){ vec2 d=abs(vec2(length(p.xz),p.y))-vec2(r,h); return min(max(d.x,d.y),0.0)+length(max(d,0.0)); }
+float sdCylZ(vec3 p, float r, float h){ return sdCylY(p.xzy, r, h); }
+float sdRCylZ(vec3 p, float r, float h, float rr){ vec2 d=vec2(length(p.xy)-r+rr, abs(p.z)-h+rr); return min(max(d.x,d.y),0.0)+length(max(d,0.0))-rr; }
+float sdCapsule(vec3 p, vec3 a, vec3 b, float r){ vec3 pa=p-a, ba=b-a; float h=clamp(dot(pa,ba)/dot(ba,ba),0.0,1.0); return length(pa-ba*h)-r; }
+float sdEllipsoid(vec3 p, vec3 r){ float k0=length(p/r); float k1=length(p/(r*r)); return k0*(k0-1.0)/k1; }
+float sdTorusZ(vec3 p, vec2 t){ vec2 q=vec2(length(p.xy)-t.x,p.z); return length(q)-t.y; }
+mat2  rot(float a){ float c=cos(a), s=sin(a); return mat2(c,-s,s,c); }
+vec2  U(vec2 a, vec2 b){ return a.x<b.x ? a : b; }
+float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
+
+/* seven-segment digit, 2D distance to lit segments */
+float seg7(vec2 p, int d){
+  int m = 127;
+  if(d==0) m=63; else if(d==1) m=6; else if(d==2) m=91; else if(d==3) m=79; else if(d==4) m=102;
+  else if(d==5) m=109; else if(d==6) m=125; else if(d==7) m=7; else if(d==9) m=111;
+  float r=1e9, t=0.011;
+  if((m&1)!=0)  r=min(r, sdBox2(p-vec2(0.0, 0.115), vec2(0.05,t)));
+  if((m&2)!=0)  r=min(r, sdBox2(p-vec2(0.062, 0.058), vec2(t,0.048)));
+  if((m&4)!=0)  r=min(r, sdBox2(p-vec2(0.062,-0.058), vec2(t,0.048)));
+  if((m&8)!=0)  r=min(r, sdBox2(p-vec2(0.0,-0.115), vec2(0.05,t)));
+  if((m&16)!=0) r=min(r, sdBox2(p-vec2(-0.062,-0.058), vec2(t,0.048)));
+  if((m&32)!=0) r=min(r, sdBox2(p-vec2(-0.062, 0.058), vec2(t,0.048)));
+  if((m&64)!=0) r=min(r, sdBox2(p, vec2(0.05,t)));
+  return r;
+}
+</script>
+
+<script id="fs-scenes" type="x-shader/x-fragment">
+/* ============================================================
+   SCENES — units ~10 cm, floor at y = 0, device centred at origin.
+   Generic forms only: towers, slabs, handhelds, boxes, sticks.
+   ============================================================ */
+vec2 scene(vec3 p){
+  vec2 r = vec2(1e9, 0.0);
+
+#if DEVICE == 0
+  /* tall tower console: vented top, base groove, disc slot, power light */
+  vec3 q = p - vec3(0.0, 1.55, 0.0);
+  float body = sdRBox(q, vec3(0.75, 1.5, 0.75), 0.09);
+  vec3 tv = q - vec3(0.0, 1.5, 0.0);
+  float vents = 1e9;
+  for(int i=-4;i<=4;i++){ vents = min(vents, sdBox(tv - vec3(0.0,0.0,float(i)*0.13), vec3(0.5, 0.035, 0.022))); }
+  body = max(body, -vents);
+  float groove = max(sdBox(q - vec3(0.0,-1.36,0.0), vec3(0.8,0.018,0.8)), -sdBox(q, vec3(0.718,2.0,0.718)));
+  body = max(body, -groove);
+  body = max(body, -sdBox(q - vec3(0.05,-0.3,0.76), vec3(0.34, 0.012, 0.03)));       // disc slot
+  body = max(body, -sdBox(q - vec3(0.52,-1.05,0.76), vec3(0.06, 0.022, 0.03)));      // port
+  r = U(r, vec2(body, MAT_MATTE));
+  float led = sdTorusZ(q - vec3(-0.5, 1.22, 0.75), vec2(0.045, 0.01));
+  gGlowW = min(gGlowW, led); r = U(r, vec2(led, MAT_WLED));
+  r = U(r, vec2(sdRBox(p - vec3(0.0, 0.026, 0.0), vec3(0.66, 0.026, 0.66), 0.02), MAT_RUBBER));
+
+#elif DEVICE == 1
+  /* handheld hybrid on a kickstand */
+  vec3 q = p; q.yz *= rot(0.24); q -= vec3(0.0, 0.68, 0.0);
+  float slab = sdRBox(q, vec3(0.95, 0.6, 0.075), 0.05);
+  vec3 g = q; g.x = abs(g.x) - 1.2;
+  float grip = sdRBox(g, vec3(0.27, 0.62, 0.11), 0.12);
+  r = U(r, vec2(min(slab, grip), MAT_GREY));
+  r = U(r, vec2(sdRBox(q - vec3(0.0, 0.0, 0.07), vec3(0.86, 0.51, 0.012), 0.02), MAT_SCREEN));
+  vec3 sl = q - vec3(-1.2, 0.22, 0.12), sr = q - vec3(1.2, -0.2, 0.12);
+  float sticks = min(min(sdCylZ(sl, 0.08, 0.05), sdEllipsoid(sl - vec3(0,0,0.065), vec3(0.11,0.11,0.035))),
+                     min(sdCylZ(sr, 0.08, 0.05), sdEllipsoid(sr - vec3(0,0,0.065), vec3(0.11,0.11,0.035))));
+  vec3 b = q - vec3(1.2, 0.24, 0.112);
+  float btn = 1e9;
+  for(int i=0;i<4;i++){ float a=float(i)*1.5708; btn=min(btn, sdCylZ(b - vec3(cos(a)*0.11, sin(a)*0.11, 0.0), 0.042, 0.022)); }
+  vec3 d = q - vec3(-1.2, -0.2, 0.112);
+  float dp = min(sdRBox(d, vec3(0.13,0.042,0.02),0.012), sdRBox(d, vec3(0.042,0.13,0.02),0.012));
+  r = U(r, vec2(min(sticks, min(btn, dp)), MAT_RUBBER));
+  vec3 k = p - vec3(0.0, 0.4, -0.5); k.yz *= rot(-0.6);
+  r = U(r, vec2(sdRBox(k, vec3(0.55, 0.4, 0.015), 0.01), MAT_GREY));
+
+#elif DEVICE == 2
+  /* low streaming box + slim remote */
+  vec3 q = p - vec3(0.0, 0.2, 0.0);
+  r = U(r, vec2(sdRBox(q, vec3(0.95, 0.17, 0.62), 0.08), MAT_MATTE));
+  r = U(r, vec2(sdRBox(q - vec3(0.0, 0.16, 0.0), vec3(0.88, 0.014, 0.55), 0.05), MAT_GLOSS));
+  float led = sdBox(q - vec3(0.0, 0.02, 0.622), vec3(0.3, 0.008, 0.004));
+  gGlowA = min(gGlowA, led); r = U(r, vec2(led, MAT_LED));
+  vec3 m = p - vec3(1.3, 0.06, 1.0); m.xz *= rot(-0.35);
+  r = U(r, vec2(sdRBox(m, vec3(0.13, 0.05, 0.62), 0.05), MAT_MATTE));
+  r = U(r, vec2(min(sdCylY(m - vec3(0.0,0.05,-0.25), 0.07, 0.012), sdCylY(m - vec3(0.0,0.05,0.06), 0.035, 0.01)), MAT_RUBBER));
+
+#elif DEVICE == 3
+  /* tall satin slab console on a foot */
+  vec3 q = p - vec3(0.0, 1.95, 0.0);
+  r = U(r, vec2(sdRBox(q, vec3(0.42, 1.85, 1.25), 0.1), MAT_SATIN));
+  float led = sdBox(q - vec3(0.0, 1.55, 1.252), vec3(0.28, 0.008, 0.004));
+  gGlowA = min(gGlowA, led); r = U(r, vec2(led, MAT_LED));
+  r = U(r, vec2(sdRBox(p - vec3(0.0, 0.05, 0.0), vec3(0.7, 0.05, 0.9), 0.03), MAT_MATTE));
+
+#elif DEVICE == 4
+  /* slim horizontal console with a light bar */
+  vec3 q = p - vec3(0.0, 0.3, 0.0);
+  float body = sdRBox(q, vec3(1.45, 0.26, 1.5), 0.06);
+  body = max(body, -sdBox(q - vec3(0.0, 0.26, 0.35), vec3(1.5, 0.035, 0.028)));
+  r = U(r, vec2(body, MAT_MATTE));
+  float led = sdBox(q - vec3(0.0, 0.232, 0.35), vec3(1.38, 0.006, 0.012));
+  gGlowA = min(gGlowA, led); r = U(r, vec2(led, MAT_LED));
+
+#elif DEVICE == 5
+  /* square streaming puck + aluminium remote */
+  vec3 q = p - vec3(0.0, 0.18, 0.0);
+  r = U(r, vec2(sdRBox(q, vec3(0.5, 0.17, 0.5), 0.12), MAT_MATTE));
+  r = U(r, vec2(sdRBox(q - vec3(0.0, 0.162, 0.0), vec3(0.45, 0.012, 0.45), 0.1), MAT_GLOSS));
+  float led = sdCylZ(q - vec3(-0.3, -0.02, 0.5), 0.013, 0.004);
+  gGlowW = min(gGlowW, led); r = U(r, vec2(led, MAT_WLED));
+  vec3 m = p - vec3(0.95, 0.04, 0.85); m.xz *= rot(-0.4);
+  r = U(r, vec2(sdRBox(m, vec3(0.17, 0.04, 0.68), 0.04), MAT_MATTE));
+  r = U(r, vec2(sdCylY(m - vec3(0.0, 0.04, -0.38), 0.13, 0.006), MAT_GLOSS));
+
+#elif DEVICE == 6
+  /* HDMI streaming stick */
+  vec3 q = p - vec3(0.0, 0.07, 0.0); q.xz *= rot(-0.35);
+  r = U(r, vec2(sdRBox(q, vec3(0.5, 0.065, 0.16), 0.06), MAT_MATTE));
+  vec3 h = q - vec3(0.64, 0.0, 0.0);
+  r = U(r, vec2(max(sdBox(h, vec3(0.13, 0.03, 0.08)), -sdBox(h - vec3(0.06,0.0,0.0), vec3(0.1,0.018,0.065))), MAT_METAL));
+  float led = sdCylY(q - vec3(-0.3, 0.065, 0.0), 0.014, 0.004);
+  gGlowW = min(gGlowW, led); r = U(r, vec2(led, MAT_WLED));
+  r = U(r, vec2(min(sdCapsule(p, vec3(-0.5,0.04,-0.05), vec3(-1.25,0.035,-0.35), 0.035),
+                    sdCapsule(p, vec3(-1.25,0.035,-0.35), vec3(-2.6,0.035,-0.55), 0.035)), MAT_MATTE));
+
+#elif DEVICE == 7
+  /* round streaming pebble with cable */
+  vec3 q = p - vec3(0.0, 0.12, 0.0);
+  r = U(r, vec2(sdEllipsoid(q, vec3(0.56, 0.13, 0.42)), MAT_SATIN));
+  float led = sdEllipsoid(q - vec3(0.0, 0.0, 0.42), vec3(0.025, 0.012, 0.01));
+  gGlowW = min(gGlowW, led); r = U(r, vec2(led, MAT_WLED));
+  r = U(r, vec2(min(sdCapsule(p, vec3(-0.45,0.05,-0.1), vec3(-1.3,0.04,-0.6), 0.035),
+                    sdCapsule(p, vec3(-1.3,0.04,-0.6), vec3(-2.6,0.04,-0.5), 0.035)), MAT_SATIN));
+
+#elif DEVICE == 8
+  /* disc player with tray open */
+  vec3 q = p - vec3(0.0, 0.3, 0.0);
+  vec3 slotP = q - vec3(-0.5, 0.02, 1.12);
+  float slot = sdBox(slotP, vec3(0.76, 0.075, 0.2));
+  r = U(r, vec2(max(sdRBox(q, vec3(1.9, 0.27, 1.12), 0.04), -slot), MAT_MATTE));
+  r = U(r, vec2(max(sdRBox(q - vec3(0.0, 0.0, 1.13), vec3(1.9, 0.27, 0.03), 0.03), -slot), MAT_DMETAL));
+  vec3 t = q - vec3(-0.5, 0.02, 1.62);
+  r = U(r, vec2(sdRBox(t, vec3(0.72, 0.035, 0.58), 0.02), MAT_MATTE));
+  vec3 dc = t - vec3(0.0, 0.045, 0.0);
+  r = U(r, vec2(max(sdCylY(dc, 0.62, 0.006), -sdCylY(dc, 0.075, 0.02)), MAT_DISC));
+  float disp = sdBox(q - vec3(0.98, 0.05, 1.163), vec3(0.42, 0.055, 0.004));
+  gGlowA = min(gGlowA, disp); r = U(r, vec2(disp, MAT_LED));
+
+#elif DEVICE == 9
+  /* compact aluminium mini PC */
+  vec3 q = p - vec3(0.0, 0.85, 0.0);
+  float body = sdRBox(q, vec3(0.8, 0.8, 0.8), 0.14);
+  vec3 v = q - vec3(0.0, 0.8, 0.0);
+  float vents = 1e9;
+  for(int i=-3;i<=3;i++){ vents = min(vents, sdBox(v - vec3(0.0,0.0,float(i)*0.16), vec3(0.55, 0.03, 0.024))); }
+  body = max(body, -vents);
+  body = max(body, -min(sdBox(q - vec3(-0.45,-0.55,0.8), vec3(0.09,0.03,0.03)), sdBox(q - vec3(-0.2,-0.55,0.8), vec3(0.09,0.03,0.03))));
+  r = U(r, vec2(body, MAT_DMETAL));
+  float ring = sdTorusZ(q - vec3(0.45, 0.45, 0.8), vec2(0.075, 0.013));
+  gGlowA = min(gGlowA, ring); r = U(r, vec2(ring, MAT_LED));
+
+#elif DEVICE == 10
+  /* AV receiver */
+  vec3 q = p - vec3(0.0, 0.72, 0.0);
+  r = U(r, vec2(sdRBox(q, vec3(2.15, 0.68, 1.7), 0.05), MAT_MATTE));
+  r = U(r, vec2(sdRBox(q - vec3(0.0, 0.0, 1.69), vec3(2.15, 0.68, 0.04), 0.04), MAT_DMETAL));
+  r = U(r, vec2(sdRCylZ(q - vec3(1.45, 0.0, 1.8), 0.38, 0.1, 0.03), MAT_METAL));
+  r = U(r, vec2(sdRCylZ(q - vec3(-1.6, -0.15, 1.77), 0.17, 0.06, 0.02), MAT_METAL));
+  float disp = sdBox(q - vec3(-0.15, 0.17, 1.733), vec3(0.78, 0.13, 0.004));
+  gGlowA = min(gGlowA, disp); r = U(r, vec2(disp, MAT_LED));
+  vec3 f = p; f.x = abs(f.x) - 1.8; f.z = abs(f.z) - 1.4;
+  r = U(r, vec2(sdCylY(f - vec3(0.0, 0.03, 0.0), 0.16, 0.03), MAT_RUBBER));
+
+#elif DEVICE == 11
+  /* cartridge console: top slot with a cartridge, two controller ports */
+  vec3 q = p - vec3(0.0, 0.38, 0.0);
+  float body = sdRBox(q, vec3(1.25, 0.34, 0.95), 0.08);
+  body = max(body, -sdBox(q - vec3(0.0, 0.34, -0.1), vec3(0.64, 0.09, 0.12)));
+  vec3 pp = q - vec3(0.0, -0.08, 0.95); pp.x = abs(pp.x) - 0.55;
+  body = max(body, -sdRBox(pp, vec3(0.16, 0.07, 0.05), 0.03));                   // controller ports
+  r = U(r, vec2(body, MAT_GREY));
+  vec3 c = q - vec3(0.0, 0.6, -0.1);
+  float cart = sdRBox(c, vec3(0.58, 0.36, 0.09), 0.04);
+  vec3 cr = c - vec3(0.0, 0.33, 0.0);
+  float ribs = 1e9;
+  for(int i=-4;i<=4;i++){ ribs = min(ribs, sdBox(cr - vec3(float(i)*0.1, 0.0, 0.0), vec3(0.018, 0.04, 0.1))); }
+  cart = max(cart, -ribs);                                                       // grip ridges
+  r = U(r, vec2(cart, MAT_MATTE));
+  r = U(r, vec2(sdRBox(c - vec3(0.0, -0.06, 0.09), vec3(0.4, 0.17, 0.006), 0.02), MAT_DMETAL));
+  r = U(r, vec2(sdRBox(q - vec3(-0.8, 0.34, 0.5), vec3(0.14, 0.04, 0.06), 0.02), MAT_RUBBER));
+  float led = sdCylY(q - vec3(-0.45, 0.34, 0.62), 0.028, 0.01);
+  gGlowA = min(gGlowA, led); r = U(r, vec2(led, MAT_LED));
+
+#elif DEVICE == 12
+  /* set-top box with a clock display */
+  vec3 q = p - vec3(0.0, 0.34, 0.0);
+  r = U(r, vec2(sdRBox(q, vec3(1.75, 0.3, 1.2), 0.06), MAT_GLOSS));
+  vec3 fp = q - vec3(0.55, 0.02, 1.2);
+  r = U(r, vec2(sdBox(fp, vec3(0.6, 0.15, 0.006)), MAT_GLOSS));
+  vec2 s = fp.xy;
+  float dg = min(min(seg7(s - vec2(-0.36, 0.0), 2), seg7(s - vec2(-0.17, 0.0), 0)),
+                 min(seg7(s - vec2(0.12, 0.0), 4), seg7(s - vec2(0.31, 0.0), 1)));
+  dg = min(dg, min(length(s - vec2(-0.025, 0.05)) - 0.014, length(s - vec2(-0.025, -0.05)) - 0.014));
+  float digits = max(dg, abs(fp.z - 0.008) - 0.003);
+  gGlowA = min(gGlowA, digits); r = U(r, vec2(digits, MAT_LED));
+
+#else
+  /* generic HDMI plug + cable */
+  vec3 q = p - vec3(0.0, 0.17, 0.0); q.xz *= rot(0.5);
+  r = U(r, vec2(sdRBox(q - vec3(-0.35, 0.0, 0.0), vec3(0.42, 0.15, 0.3), 0.08), MAT_RUBBER));
+  vec3 s = q - vec3(0.32, 0.0, 0.0);
+  float shell = sdRBox(s, vec3(0.28, 0.07, 0.22), 0.015);
+  shell = max(shell, (abs(s.z) + s.y*1.2) - 0.25);                       // trapezoid
+  shell = max(shell, -max(sdBox(s - vec3(0.06,0.0,0.0), vec3(0.3,0.052,0.19)), (abs(s.z)+s.y*1.2)-0.215));
+  r = U(r, vec2(shell, MAT_METAL));
+  r = U(r, vec2(sdBox(s - vec3(0.08, 0.008, 0.0), vec3(0.2, 0.012, 0.15)), MAT_RUBBER));
+  r = U(r, vec2(min(sdCapsule(p, vec3(-0.6,0.12,-0.2), vec3(-1.4,0.09,-0.9), 0.09),
+                    sdCapsule(p, vec3(-1.4,0.09,-0.9), vec3(-2.8,0.09,-0.8), 0.09)), MAT_RUBBER));
+#endif
+  return r;
+}
+</script>
+
+<script id="fs-render" type="x-shader/x-fragment">
+vec2 mapDev(vec3 p){ gGlowA = 1e9; gGlowW = 1e9; return scene(p); }
+vec2 map(vec3 p){ return U(mapDev(p), vec2(p.y, MAT_FLOOR)); }
+
+vec3 calcNormal(vec3 p){
+  const vec2 e = vec2(1.0,-1.0)*0.0006;
+  return normalize(e.xyy*map(p+e.xyy).x + e.yyx*map(p+e.yyx).x + e.yxy*map(p+e.yxy).x + e.xxx*map(p+e.xxx).x);
+}
+float softShadow(vec3 ro, vec3 rd, float k){
+  float res = 1.0, t = 0.02, ph = 1e10;
+  for(int i=0;i<64;i++){
+    float h = mapDev(ro + rd*t).x;
+    float y = h*h/(2.0*ph); float d = sqrt(max(h*h-y*y,0.0));
+    res = min(res, k*d/max(0.0,t-y)); ph = h;
+    t += clamp(h, 0.01, 0.4);
+    if(res < 0.002 || t > 9.0) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+float calcAO(vec3 p, vec3 n){
+  float occ = 0.0, sca = 1.0;
+  for(int i=0;i<5;i++){ float h = 0.01 + 0.14*float(i)/4.0; float d = map(p + h*n).x; occ += (h-d)*sca; sca *= 0.9; }
+  return clamp(1.0 - 2.4*occ, 0.0, 1.0);
+}
+
+const vec3 LKEY  = vec3(-0.55, 0.78, 0.45);
+const vec3 LRIM  = vec3( 0.78, 0.20,-0.60);
+const vec3 LFILL = vec3( 0.80, 0.25, 0.70);
+
+/* studio environment: dark sweep, key softbox, coloured rim strip, top light */
+vec3 env(vec3 rd, float rough){
+  float w = rough*0.12;
+  vec3 col = vec3(0.004,0.0045,0.005) + vec3(0.03,0.032,0.036)*smoothstep(-0.1, 0.8, rd.y);
+  col += vec3(0.07,0.072,0.076) * smoothstep(0.05, 0.75, rd.y);          // overhead diffuser
+  col += vec3(0.035,0.036,0.04) * exp(-abs(rd.y)*5.0);                    // studio walls (metals)
+  col += vec3(1.0,0.97,0.92) * smoothstep(0.86-w, 0.95, dot(rd, normalize(LKEY))) * (3.2 - rough*2.4);
+  col += uHue * smoothstep(0.90-w, 0.97, dot(rd, normalize(LRIM))) * (1.6 - rough*1.4);
+  col += vec3(0.5) * smoothstep(0.93-w, 0.995, rd.y) * 0.5;
+  return col;
+}
+
+vec3 background(vec3 rd){
+  vec3 toDev = normalize(uDev - uEye);
+  float g = max(dot(rd, toDev), 0.0);
+  vec3 col = vec3(0.0055,0.006,0.007);
+  col += uHue * 0.045 * pow(g, 10.0);
+  col += vec3(0.010) * smoothstep(0.0, 0.5, rd.y);
+  return col;
+}
+
+void material(float m, vec3 p, vec3 n, vec3 rd, out vec3 alb, out float rough, out float metal, out vec3 emit){
+  emit = vec3(0.0); metal = 0.0; rough = 0.5; alb = vec3(0.02);
+  if(m == MAT_MATTE){ alb = vec3(0.03); rough = 0.45; }
+  else if(m == MAT_SATIN){ alb = vec3(0.64,0.65,0.66); rough = 0.38; }
+  else if(m == MAT_GLOSS){ alb = vec3(0.010); rough = 0.05; }
+  else if(m == MAT_METAL){ alb = vec3(0.64,0.65,0.67); rough = 0.3; metal = 1.0; }
+  else if(m == MAT_DMETAL){ alb = vec3(0.22,0.225,0.235); rough = 0.34; metal = 1.0; }
+  else if(m == MAT_LED){ alb = vec3(0.0); rough = 0.3; emit = uLed*5.0; }
+  else if(m == MAT_WLED){ alb = vec3(0.0); rough = 0.3; emit = vec3(4.0); }
+  else if(m == MAT_SCREEN){
+    alb = vec3(0.004); rough = 0.04;
+    float gy = smoothstep(0.0, 1.35, p.y), gx = smoothstep(-1.0, 1.0, p.x);
+    emit = mix(uLed, vec3(0.30,0.10,0.50), gx) * (0.10 + 0.30*gy);
+  }
+  else if(m == MAT_DISC){
+    float k = dot(n, -rd)*1.6 + length(p.xz - vec2(-0.5, 1.62))*4.0;
+    alb = 0.55 + 0.4*cos(6.2831*(vec3(0.0,0.33,0.67) + k));
+    rough = 0.1; metal = 1.0;
+  }
+  else if(m == MAT_RUBBER){ alb = vec3(0.03); rough = 0.78; }
+  else if(m == MAT_GREY){ alb = vec3(0.055,0.058,0.062); rough = 0.45; }
+}
+
+vec3 shadeSurface(vec3 p, vec3 n, vec3 rd, float m, bool cheap){
+  vec3 alb, emit; float rough, metal;
+  material(m, p, n, rd, alb, rough, metal, emit);
+  vec3 lk = normalize(LKEY), lr = normalize(LRIM), lf = normalize(LFILL);
+  float sh = cheap ? 1.0 : softShadow(p + n*0.004, lk, 10.0);
+  float ao = cheap ? 1.0 : calcAO(p, n);
+  float dk = max(dot(n, lk), 0.0), dr = max(dot(n, lr), 0.0), df = max(dot(n, lf), 0.0);
+  float keyFall = 0.72 + 0.28*smoothstep(0.0, uDev.y*2.0 + 0.4, p.y);   // softbox falloff: brighter at the top
+  vec3 light = vec3(1.0,0.97,0.92)*dk*sh*2.6*keyFall + uHue*dr*1.0 + vec3(0.55,0.6,0.7)*df*0.25 + vec3(0.035)*ao;
+  vec3 diff = alb * light * (1.0 - metal);
+  float ndv = max(dot(n, -rd), 0.0);
+  float fres = pow(1.0 - ndv, 5.0);
+  vec3 F0 = mix(vec3(0.04), alb, metal);
+  vec3 F = F0 + (1.0 - F0) * fres * (1.0 - rough);
+  vec3 spec = env(reflect(rd, n), rough) * F * ao * (1.0 - 0.7*rough);
+  vec3 h = normalize(lk - rd);
+  float shin = mix(500.0, 14.0, rough);
+  spec += vec3(1.0,0.97,0.92) * pow(max(dot(n,h),0.0), shin) * sh * (1.0 - rough*0.8) * 0.5 * (metal > 0.5 ? alb : vec3(1.0));
+  // stylised rim: coloured edge light on silhouettes facing the back light
+  float rimEdge = pow(1.0 - ndv, 5.0) * smoothstep(0.15, 0.85, dot(n, lr)) * (cheap ? 0.0 : 1.0);
+  vec3 rimCol = uHue * rimEdge * 0.7 * ao;
+  return diff + spec + rimCol + emit;
+}
+
+void main(){
+  vec2 uv = (gl_FragCoord.xy - 0.5*uRes) / uRes.y;
+  vec3 ww = normalize(uTarget - uEye);
+  vec3 uu = normalize(cross(ww, vec3(0.0,1.0,0.0)));
+  vec3 vv = cross(uu, ww);
+  vec3 rd = normalize(uv.x*uu + uv.y*vv + ww*(0.5/tan(radians(uFov)*0.5)));
+  vec3 ro = uEye;
+
+  float t = 0.0, glowA = 0.0, glowW = 0.0;
+  vec2 hit = vec2(-1.0);
+  for(int i=0;i<220;i++){
+    vec3 pos = ro + rd*t;
+    vec2 h = map(pos);
+    glowA += exp(-max(gGlowA,0.0)*70.0)*0.05;
+    glowW += exp(-max(gGlowW,0.0)*70.0)*0.05;
+    if(h.x < 0.0003*t){ hit = vec2(t, h.y); break; }
+    t += h.x*0.9;
+    if(t > 70.0) break;
+  }
+
+  vec3 col = background(rd);
+  if(hit.x > 0.0){
+    vec3 p = ro + rd*hit.x;
+    if(hit.y == MAT_FLOOR){
+      vec3 n = vec3(0.0,1.0,0.0);
+      float sh = softShadow(p + n*0.002, normalize(LKEY), 9.0);
+      float ao = calcAO(p, n);
+      float pool = exp(-length(p.xz - uDev.xz)*0.22);
+      vec3 base = vec3(0.012) * (vec3(1.0,0.97,0.92)*max(dot(n,normalize(LKEY)),0.0)*sh*2.0*pool + vec3(0.06)) * ao;
+      base += uHue * 0.03 * exp(-length(p.xz - uDev.xz)*0.55) * ao;
+      // glossy reflection of the device
+      vec3 rr = reflect(rd, n);
+      float tr = 0.01; vec3 refl = background(rr) * 0.4;
+      for(int i=0;i<90;i++){
+        vec3 q = p + rr*tr; vec2 h = mapDev(q);
+        if(h.x < 0.0008){ vec3 qn = calcNormal(q); refl = shadeSurface(q, qn, rr, h.y, true) * exp(-q.y*0.55); break; }
+        tr += h.x; if(tr > 12.0) break;
+      }
+      float fres = 0.05 + 0.55*pow(1.0 - max(dot(n,-rd),0.0), 5.0);
+      col = base + refl * fres * ao;
+      col = mix(col, background(rd), smoothstep(5.0, 22.0, length(p.xz - uDev.xz)));
+    } else {
+      vec3 n = calcNormal(p);
+      col = shadeSurface(p, n, rd, hit.y, false);
+    }
+  }
+  col += uLed * glowA * 0.55 + vec3(1.0) * glowW * 0.4;
+
+  // soft coloured haze behind the device (screen space), never on the device itself
+  if(hit.x < 0.0 || hit.y == MAT_FLOOR){
+    vec3 v = uDev - uEye;
+    float fz = 0.5/tan(radians(uFov)*0.5);
+    vec2 dUV = vec2(dot(v,uu), dot(v,vv)) / dot(v,ww) * fz;
+    float dd = length(uv - dUV - vec2(0.0, 0.08));
+    col += uHue * 0.05 * exp(-dd*dd*5.0);
+  }
+
+  // filmic tone map, vignette, gamma, dither
+  col = (col*(2.51*col+0.03))/(col*(2.43*col+0.59)+0.14);
+  vec2 q = gl_FragCoord.xy / uRes;
+  col *= 0.55 + 0.45*pow(16.0*q.x*q.y*(1.0-q.x)*(1.0-q.y), 0.18);
+  col = pow(clamp(col, 0.0, 1.0), vec3(1.0/2.2));
+  col += (hash(gl_FragCoord.xy) - 0.5) / 255.0;
+  fragColor = vec4(col, 1.0);
+}
+</script>
+
+<script>
+/* ---------- device catalogue (keys match js/icons.js DEVICE_CATALOG) ---------- */
+// hue = Bezel ambient hue for the device; led = emitter colour (hsl or 'white')
+const DEVICES = {
+  xbox:       { id:0,  hue:122, led:'white',      c:[0,1.5,0],    dist:10.4,el:16, az:-32, fov:28, sy:0.06 },
+  switch2:    { id:1,  hue:0,   led:[8,90,62],    c:[0,0.62,0],   dist:6.4, el:13, az:-24, fov:28 },
+  shield:     { id:2,  hue:142, led:[142,80,55],  c:[0.3,0.2,0.4], dist:5.8, el:24, az:-28, fov:28, sx:0.08 },
+  ps5:        { id:3,  hue:214, led:[214,90,62],  c:[0,1.9,0],    dist:13.0,el:14, az:-38, fov:28, sy:0.06 },
+  ps4:        { id:4,  hue:214, led:[214,90,62],  c:[0,0.3,0],    dist:7.8, el:22, az:-30, fov:28 },
+  appletv:    { id:5,  hue:206, led:'white',      c:[0.35,0.15,0.35],dist:4.1, el:22, az:-26, fov:28, sx:0.06 },
+  firetv:     { id:6,  hue:28,  led:'white',      c:[0.05,0.08,0.0], dist:2.9, el:24, az:-22, fov:28, sx:0.08 },
+  chromecast: { id:7,  hue:265, led:'white',      c:[-0.5,0.1,0.0], dist:4.3, el:22, az:-24, fov:28, sx:0.06 },
+  bluray:     { id:8,  hue:190, led:[190,85,58],  c:[0,0.35,0.4], dist:8.4, el:20, az:-30, fov:28 },
+  pc:         { id:9,  hue:180, led:[180,80,55],  c:[0,0.85,0],   dist:6.4, el:18, az:-32, fov:28 },
+  receiver:   { id:10, hue:40,  led:[38,95,58],   c:[0,0.72,0.3], dist:10.6,el:16, az:-28, fov:28, sx:0.10 },
+  retro:      { id:11, hue:300, led:[0,90,58],    c:[0,0.55,0],   dist:7.0, el:18, az:-30, fov:28, sx:0.08 },
+  cable:      { id:12, hue:52,  led:[36,100,55],  c:[0,0.34,0.3], dist:7.6, el:16, az:-26, fov:28 },
+  generic:    { id:13, hue:180, led:'white',      c:[-0.6,0.15,-0.2],dist:4.4, el:26, az:-30, fov:28 },
+};
+
+function hsl(h,s,l){ s/=100; l/=100; const k=n=>(n+h/30)%12, a=s*Math.min(l,1-l);
+  const f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1))); return [f(0),f(8),f(4)]; }
+const lin = c => c.map(v=>Math.pow(v,2.2));
+function hueRim(h){ return lin(hsl(h,70,55)).map(v=>v*1.0); }
+
+function compile(gl, type, src){ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+
+const sub = (a,b)=>a.map((v,i)=>v-b[i]), add=(a,b)=>a.map((v,i)=>v+b[i]), mul=(a,k)=>a.map(v=>v*k);
+const norm = a=>{ const l=Math.hypot(...a); return a.map(v=>v/l); };
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+
+window.renderDevice = async function(key, W=960, H=640, SS=2){
+  const d = DEVICES[key];
+  const shift = d.sx ?? 0.14, lift = d.sy ?? 0.14;   // push the device right and up, leaving the bottom-left for text
+  const cw=W*SS, ch=H*SS;
+  const canvas = document.createElement('canvas'); canvas.width=cw; canvas.height=ch;
+  const gl = canvas.getContext('webgl2', { preserveDrawingBuffer:true, antialias:false });
+  const fsrc = '#version 300 es\n#define DEVICE '+d.id+'\n' +
+    document.getElementById('fs-common').textContent +
+    document.getElementById('fs-scenes').textContent +
+    document.getElementById('fs-render').textContent;
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, document.getElementById('vs').textContent));
+  gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, fsrc));
+  gl.linkProgram(prog); if(!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 3,-1, -1,3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog,'aPos'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+
+  // camera: orbit around device centre, then shift the aim left so the device sits right of centre
+  const el=d.el*Math.PI/180, az=d.az*Math.PI/180;
+  const eye = add(d.c, [Math.sin(az)*Math.cos(el)*d.dist, Math.sin(el)*d.dist, Math.cos(az)*Math.cos(el)*d.dist]);
+  const fwd = norm(sub(d.c, eye)); const right = norm(cross(fwd,[0,1,0])); const up = cross(right, fwd);
+  const halfH = d.dist*Math.tan(d.fov*Math.PI/360), halfW = halfH*(W/H);
+  const target = sub(sub(d.c, mul(right, halfW*shift)), mul(up, halfH*lift));
+
+  const u = n=>gl.getUniformLocation(prog,n);
+  gl.uniform2f(u('uRes'), cw, ch);
+  gl.uniform3fv(u('uEye'), eye); gl.uniform3fv(u('uTarget'), target); gl.uniform3fv(u('uDev'), d.c);
+  gl.uniform1f(u('uFov'), d.fov);
+  gl.uniform3fv(u('uHue'), hueRim(d.hue));
+  gl.uniform3fv(u('uLed'), d.led==='white' ? [1,1,1] : lin(hsl(...d.led)));
+
+  gl.viewport(0,0,cw,ch); gl.enable(gl.SCISSOR_TEST);
+  const strips = 40, sh = Math.ceil(ch/strips);
+  for(let i=0;i<strips;i++){
+    gl.scissor(0, i*sh, cw, sh); gl.drawArrays(gl.TRIANGLES,0,3); gl.finish();
+    await new Promise(r=>setTimeout(r,0));
+  }
+  // downsample (anti-aliasing)
+  const out = document.createElement('canvas'); out.width=W; out.height=H;
+  const ctx = out.getContext('2d'); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.drawImage(canvas, 0, 0, W, H);
+  // soft 16:9 backdrop version for the page background (cover-fit, pre-blurred)
+  const BW=384, BH=216, bg = document.createElement('canvas'); bg.width=BW; bg.height=BH;
+  const b = bg.getContext('2d'); b.filter='blur(10px)';
+  const sc = Math.max((BW+48)/W, (BH+48)/H), dw=W*sc, dh=H*sc;
+  b.drawImage(out, (BW-dw)/2, (BH-dh)/2, dw, dh);
+  return { tile: out.toDataURL('image/webp', 0.9), back: bg.toDataURL('image/webp', 0.82) };
+};
+window.DEVICE_KEYS = Object.keys(DEVICES);
+</script>
+</body>
+</html>

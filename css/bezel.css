@@ -52,6 +52,10 @@ button{font:inherit;color:inherit;background:none;border:none}
   mask-image:linear-gradient(180deg,transparent,#000 12%,#000 88%,transparent)}
 .vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
   background:radial-gradient(130% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+/* focused device fades in behind everything (pre-blurred 16:9 render) */
+.backdrop{position:fixed;inset:-3%;z-index:0;background-size:cover;background-position:center;
+  opacity:0;transition:opacity .55s ease}
+.backdrop.on{opacity:.45}
 .reg{position:fixed;z-index:2;color:var(--faint);font-family:var(--mono);font-size:1.0vw;line-height:1}
 .reg.tl{top:1.4vh;left:.9vw}.reg.tr{top:1.4vh;right:.9vw}.reg.bl{bottom:1.2vh;left:.9vw}.reg.br{bottom:1.2vh;right:.9vw}
 
@@ -97,12 +101,32 @@ header{display:flex;align-items:flex-start;justify-content:space-between;margin-
 .tile .meta{font-family:var(--mono);font-size:.6vw;color:var(--faint);letter-spacing:.14em;margin-top:.3vh}
 .tile .caret{position:absolute;top:1.4vh;right:.85vw;font-family:var(--mono);font-size:.68vw;color:var(--accent);opacity:0;transition:opacity .2s}
 .tile.ghost{opacity:.5}
-.tile.pic{padding:0}
-.tile.pic .cover{position:absolute;inset:0}
-.tile.pic .cover img{width:100%;height:100%;object-fit:cover}
-.tile.pic .scrim{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.72))}
-.tile.pic .body{position:absolute;left:1.25vw;right:1.25vw;bottom:2.1vh;z-index:2}
-.tile.pic .port{position:absolute;left:1.25vw;top:1.8vh;z-index:2}
+
+/* picture tiles (inputs) */
+.inputs .tile{height:28vh}
+.tile.pic{padding:0;background:#0b0d10}
+.tile.pic .cover{position:absolute;inset:0;overflow:hidden;z-index:0}
+.tile.pic .cover img{width:100%;height:100%;object-fit:cover;object-position:60% 50%;
+  transform:scale(1.0);transition:transform .5s ease}
+.tile.pic .cover .fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.tile.pic .cover .fallback svg{height:40%;width:auto}
+.tile.pic .scrim{position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(9,10,12,0) 42%,rgba(9,10,12,.86) 100%),
+             linear-gradient(90deg,rgba(9,10,12,.55) 0%,rgba(9,10,12,0) 50%)}
+.tile.pic .body{position:absolute;left:1.25vw;right:1.25vw;bottom:2.2vh;z-index:2}
+.tile.pic .port{position:absolute;left:1.25vw;top:2vh;z-index:2}
+.tile.pic .name{font-size:1.3vw}
+.tile.pic .caret{z-index:3}
+.tile.pic.focus{background:#0b0d10}
+.tile.pic.focus .cover img{transform:scale(1.06)}
+.tile.pic.focus .port{color:var(--ink)}
+
+/* narrow edit tile at the end of the inputs row */
+.tile.edit{align-items:center;justify-content:center;gap:1.4vh;padding:0}
+.tile.edit .ico{height:auto;color:var(--muted)}
+.tile.edit .ico svg{height:4.4vh}
+.tile.edit .edit-lbl{font-family:var(--mono);font-size:.64vw;letter-spacing:.32em;color:var(--muted);padding-left:.32em}
+.tile.edit.focus .ico,.tile.edit.focus .edit-lbl{color:var(--accent)}
 
 /* focus (remote / pointer) */
 .tile.focus{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-dim),0 24px 60px -24px rgba(0,0,0,.9);
@@ -167,6 +191,11 @@ footer{margin-top:auto;display:flex;align-items:center;justify-content:space-bet
 .opt .desc{font-size:.72vw;color:var(--muted);line-height:1.4;max-width:26vw}
 .opt .ctl{flex-shrink:0;display:flex;align-items:center;gap:.6vw}
 .opt.focus{border-color:var(--accent);background:var(--panel-2);transform:translateX(-4px)}
+.opt.inrow{padding:1.2vh 1.1vw}
+.row-lead{flex-direction:row !important;align-items:center;gap:1vw}
+.thumb{width:6.4vw;height:4.27vw;min-width:80px;min-height:53px;border-radius:8px;object-fit:cover;
+  border:1px solid var(--line-bright);background:#0b0d10}
+.seg span.s{display:flex;align-items:center;min-width:9vw;justify-content:center}
 
 /* swatches */
 .swatches{display:flex;gap:.6vw;flex-wrap:wrap}
@@ -233,6 +262,7 @@ footer{margin-top:auto;display:flex;align-items:center;justify-content:space-bet
 /* reduced motion */
 @media (prefers-reduced-motion: reduce){
   *{transition:none !important}
+  .tile.pic.focus .cover img{transform:none}
 }
 
 /* hide focus outlines for pointer; keep for keys handled via .focus class */

@@ -66,17 +66,19 @@ export const Caps = {
     keys.forEach(k=>{ try{ window.tizen.tvinputdevice.registerKey(k); }catch(e){} });
   },
 
-  /* List connected video inputs (HDMI). */
+  /* List every HDMI input, connected or not, so all ports always show. */
   async listInputs(){
     if(RootBackend && RootBackend.listInputs) return RootBackend.listInputs();
     if(hasTizen && window.tizen.systeminfo){
       try{
         const info = await tizenCall((res,rej)=>
           window.tizen.systeminfo.getPropertyValue('VIDEOSOURCE', res, rej));
-        const connected = (info && info.connected) ? info.connected : [];
-        return connected
-          .filter(s=>s.type==='HDMI')
-          .map(s=>({ port:`HDMI ${s.number}`, number:s.number, type:s.type, connected:true, _raw:s }));
+        const on  = ((info && info.connected) || []).map(s=>({ s, on:true }));
+        const off = ((info && info.disconnected) || []).map(s=>({ s, on:false }));
+        return on.concat(off)
+          .filter(x=>x.s.type==='HDMI')
+          .sort((a,b)=>a.s.number-b.s.number)
+          .map(({s,on})=>({ port:`HDMI ${s.number}`, number:s.number, type:s.type, connected:on, _raw:s }));
       }catch(e){ return MOCK_INPUTS.slice(); }
     }
     return MOCK_INPUTS.slice();
@@ -91,7 +93,7 @@ export const Caps = {
       let source = raw;
       if(!source && window.tizen.systeminfo){
         const info = await tizenCall((res,rej)=>window.tizen.systeminfo.getPropertyValue('VIDEOSOURCE',res,rej));
-        source = (info.connected||[]).find(s=>s.type==='HDMI' && s.number===input.number);
+        source = (info.connected||[]).concat(info.disconnected||[]).find(s=>s.type==='HDMI' && s.number===input.number);
       }
       if(!source) throw new Error('source-not-found');
       await tizenCall((res,rej)=>

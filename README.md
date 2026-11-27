@@ -10,8 +10,10 @@ quietly through the seasons.
 
 ## What it does
 
-- **Inputs** — your HDMI sources (Xbox, Switch 2, Shield, PS5, …) as tiles you
-  pick with the remote. Choosing one switches the TV to it.
+- **Inputs** — your HDMI sources (Xbox, Switch 2, Shield, PS5, …) as big picture
+  tiles you pick with the remote. Choosing one switches the TV to it. Each device
+  has its own studio-style picture, and the highlighted one fades into the whole
+  background. Pick which device sits on which port in Settings.
 - **Apps** — your installed TV apps, auto-detected.
 - **Settings** — one tap to the TV's own settings.
 - **Tizen Home** — a small, deliberate button back to Samsung's hub.
@@ -54,8 +56,13 @@ js/nav.js             remote-control spatial navigation
 js/storage.js         local, on-device settings (+ export/import)
 js/update.js          GitHub update check
 sw.js                 offline cache
+img/devices/          the device pictures (+ soft background versions)
+tools/render/         the 3D renderer that makes those pictures
 tizen/                the installable .wgt wrapper (config + icon)
 ```
+
+The device pictures are original renders of generic device shapes, made by a
+small ray-marching renderer in `tools/render/` — no product photos, no logos.
 
 The **capabilities layer** is the important part: every privileged action
 (switch input, launch app, list apps) goes through `js/capabilities.js`, which

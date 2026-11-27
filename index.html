@@ -14,11 +14,13 @@
 <body data-theme="instrument">
   <!-- background layers -->
   <div class="ambient"></div>
+  <div class="backdrop" id="bd-a"></div>
+  <div class="backdrop" id="bd-b"></div>
   <div class="grid"></div>
   <div class="vignette"></div>
   <div class="reg tl">+</div><div class="reg tr">+</div><div class="reg bl">+</div><div class="reg br">+</div>
 
-  <div class="wrap">
+  <div class="wrap" id="main">
     <header>
       <div class="brand">
         <div class="mark"></div>
@@ -42,14 +44,14 @@
 
     <footer>
       <div class="foot-l">
-        <button class="btn ghosted focusable" id="btn-home" tabindex="0">
+        <button class="btn ghosted focusable" id="btn-home" data-fid="btn-home" tabindex="0">
           <svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/></svg>TIZEN HOME</button>
-        <button class="btn focusable" id="btn-settings" tabindex="0">
+        <button class="btn focusable" id="btn-settings" data-fid="btn-settings" tabindex="0">
           <svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>SETTINGS</button>
       </div>
       <div class="foot-r">
         <div class="ver" id="ver">v0.1.0</div>
-        <button class="pill focusable" id="pill-update" tabindex="0">⟳ CHECK UPDATES</button>
+        <button class="pill focusable" id="pill-update" data-fid="pill-update" tabindex="0">⟳ CHECK UPDATES</button>
       </div>
     </footer>
   </div>
