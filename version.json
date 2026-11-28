@@ -1,12 +1,11 @@
 {
-  "version": "0.3.3",
+  "version": "0.3.4",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "TV settings tile opens your TV's Settings (com.samsung.tv.coba.setting, found with TV check).",
-    "All apps shows your apps; Samsung's own system apps are behind Show system apps.",
-    "TV check fits in one QR code again.",
-    "Recognises Samsung home theatre systems (HT-...)."
+    "Smoother on the TV: lighter effects (no picture filters, no blurred shadows, gentler animations).",
+    "Shows Opening\u2026 and ignores repeat presses while the TV opens an app, input or settings.",
+    "TV settings opens the TV's current settings panel; All Settings is its first entry."
   ],
   "styles": [
     "css/fonts.css",
@@ -35,8 +34,8 @@
     },
     {
       "path": "css/bezel.css",
-      "bytes": 18003,
-      "sha256": "64dcd93afbd41a50f052c09d620d0ba21550e59cec096d53a8ed76815c347670"
+      "bytes": 17650,
+      "sha256": "c023fd05cea464f53e1cf4650f5abe9fb4b045f5771fa190b82a4b076509fc01"
     },
     {
       "path": "js/core.js",
@@ -60,8 +59,8 @@
     },
     {
       "path": "js/caps.js",
-      "bytes": 13426,
-      "sha256": "2646c7c29a30bc0e83b26a978c9ee41c83abc63ebc78e355b341ccb7362aa001"
+      "bytes": 13813,
+      "sha256": "ff863d43b4d0b3b17ba0c35356730617fcda8c7c03d3afe2a3bcfa4f1c253881"
     },
     {
       "path": "js/nav.js",
@@ -80,13 +79,13 @@
     },
     {
       "path": "js/home.js",
-      "bytes": 19535,
-      "sha256": "b7f1b7d516ce4bed75ed62368c0ee604158c0aca0c6fdd3f1258a2725120e709"
+      "bytes": 21069,
+      "sha256": "8ac9e356d2fd740b0b494595f4e2d52bc9f64e97a66d96d2da68ca86c6261159"
     },
     {
       "path": "js/apps.js",
-      "bytes": 5895,
-      "sha256": "7321160bc6109eeea2cb774c4423faa617cddaac81b663e6ccd3feda49cfd580"
+      "bytes": 6119,
+      "sha256": "cca50dfb0f70162702c71bc1cb75dc8ec5252db62f9b59255492f188f821b0bc"
     },
     {
       "path": "js/settings.js",
@@ -100,8 +99,8 @@
     },
     {
       "path": "js/main.js",
-      "bytes": 2477,
-      "sha256": "3c3c8bd6ab52598f45e051285204ebe2b70b87f2920800728cb09abdc41ea2f6"
+      "bytes": 2568,
+      "sha256": "6c3194ffc8313a5c00d402a301ef967d176f46d79ccd73fc4cd4e2b0495f38a0"
     },
     {
       "path": "fonts/plex-mono-400-latin-ext.woff2",

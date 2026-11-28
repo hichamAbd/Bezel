@@ -29,10 +29,12 @@
   var VIEWER_APP = 'org.tizen.tv-viewer';
   var SAMSUNG_HOME_APP = 'com.samsung.tv.csfs';
   // The settings screen: app IDs seen on Samsung TVs (only those installed on
-  // this TV are tried; com.samsung.tv.coba.setting is the 2024+ "coba" menu,
-  // found on an S92D with Tizen 9), then the standard Tizen request.
+  // this TV are tried), then the standard Tizen request. On an S92D with
+  // Tizen 9, com.samsung.tv.quicksetting is the current settings panel (the
+  // remote's gear button; All Settings is its first entry) and
+  // com.samsung.tv.coba.setting an older full-screen menu.
   var SETTINGS_OPERATION = 'http://tizen.org/appcontrol/operation/setting';
-  var SETTINGS_APPS = ['com.samsung.tv.coba.setting', 'com.samsung.tv.quicksetting',
+  var SETTINGS_APPS = ['com.samsung.tv.quicksetting', 'com.samsung.tv.coba.setting',
     'org.tizen.settings-tv-ref', 'org.tizen.settings', 'com.samsung.tv.settings', 'org.tizen.tv-settings'];
   var SETTINGS_LIKE = /setting|ajuste|configura/i;
   var HIDDEN_APP = /service|emanual|companion|dummy|widget|tv-viewer|hbbtv|csfs/i;

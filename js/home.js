@@ -71,7 +71,13 @@
       render();
     }).catch(function (e) { Bezel.log.report('read inputs', e); render(); });
   }
-  function refreshApps() {
+  // The TV lists hundreds of apps; reading them is slow. Coming back to Bezel
+  // re-reads them at most every few minutes (All apps always re-reads).
+  var APPS_REFRESH_MS = 5 * 60000;
+  var appsReadAt = 0;
+  function refreshApps(lazy) {
+    if (lazy && Date.now() - appsReadAt < APPS_REFRESH_MS) return Promise.resolve();
+    appsReadAt = Date.now();
     return caps.listApps().then(function (apps) {
       state.apps = apps;
       state.appsById = {};
@@ -223,11 +229,9 @@
     $('#hero-eyebrow').textContent = v.eyebrow;
     $('#hero-title').textContent = v.title;
     $('#hero-meta').textContent = v.meta;
-    var hero = $('#hero');
-    hero.classList.remove('in'); void hero.offsetWidth; hero.classList.add('in');
     setArt(v.art);
     setBackdrop(v.backdrop);
-  }, 70);
+  }, 120);
 
   function keepInView(n) {
     var rail = $('#rail'), track = $('#track');
@@ -249,12 +253,28 @@
   }
 
   /* ---------- actions ---------- */
+  // One thing at a time: the TV can take a few seconds to open an app or an
+  // input, and more presses meanwhile would queue more launches. They are
+  // ignored (with a reminder) until the first one finishes.
+  var BUSY_MS = 6000;
+  var busyUntil = 0;
+  function once(label, start) {
+    var now = Date.now();
+    if (now < busyUntil) { Bezel.toast('Opening ' + label + '…'); return; }
+    busyUntil = now + BUSY_MS;
+    if (caps.mode !== 'browser') Bezel.toast('Opening ' + label + '…');
+    start().then(notBusy, notBusy);
+  }
+  function notBusy() { busyUntil = 0; }
+
   function activateInput(input) {
-    caps.switchInput(input).then(function (r) {
-      if (r.mode === 'demo' || r.mode === 'embedded') showSource(input, r.mode);
-    }, function (e) {
-      Bezel.log.report('switch input', e);
-      Bezel.toast("Couldn't switch to " + input.port);
+    once(input.label, function () {
+      return caps.switchInput(input).then(function (r) {
+        if (r.mode === 'demo' || r.mode === 'embedded') showSource(input, r.mode);
+      }, function (e) {
+        Bezel.log.report('switch input', e);
+        Bezel.toast("Couldn't switch to " + input.port);
+      });
     });
   }
   function showSource(input, mode) {
@@ -276,27 +296,33 @@
     nav.pop();
   }
   function openApp(app) {
-    caps.launchApp(app.id).then(function (r) {
-      if (r.mode === 'demo') Bezel.toast('Opens ' + app.name + ' on your TV');
-    }, function (e) {
-      Bezel.log.report('open app', e);
-      Bezel.toast("Couldn't open " + app.name);
+    once(app.name, function () {
+      return caps.launchApp(app.id).then(function (r) {
+        if (r.mode === 'demo') Bezel.toast('Opens ' + app.name + ' on your TV');
+      }, function (e) {
+        Bezel.log.report('open app', e);
+        Bezel.toast("Couldn't open " + app.name);
+      });
     });
   }
   function openSamsungHome() {
-    caps.openSamsungHome().then(function (r) {
-      if (r.mode === 'demo') Bezel.toast("Opens Samsung's home screen on your TV");
-    }, function (e) {
-      Bezel.log.report('samsung home', e);
-      Bezel.toast("Couldn't open Samsung Home. Choose its app in Settings › Advanced.");
+    once('Samsung Home', function () {
+      return caps.openSamsungHome().then(function (r) {
+        if (r.mode === 'demo') Bezel.toast("Opens Samsung's home screen on your TV");
+      }, function (e) {
+        Bezel.log.report('samsung home', e);
+        Bezel.toast("Couldn't open Samsung Home. Choose its app in Settings › Advanced.");
+      });
     });
   }
   function openTvSettings() {
-    caps.openTvSettings().then(function (r) {
-      if (r.mode === 'demo') Bezel.toast("Opens the TV's Settings on your TV");
-    }, function (e) {
-      Bezel.log.report('tv settings', e);
-      Bezel.toast("Couldn't find the TV's Settings app. Choose it in Settings › Advanced.");
+    once('TV settings', function () {
+      return caps.openTvSettings().then(function (r) {
+        if (r.mode === 'demo') Bezel.toast("Opens the TV's Settings on your TV");
+      }, function (e) {
+        Bezel.log.report('tv settings', e);
+        Bezel.toast("Couldn't find the TV's Settings app. Choose it in Settings › Advanced.");
+      });
     });
   }
 
@@ -434,6 +460,6 @@
     start: start, render: render, refreshInputs: refreshInputs, refreshApps: refreshApps,
     applyTheme: applyTheme, tick: tick, computeInputs: computeInputs, closeSource: closeSource,
     backToHome: backToHome, pins: pins, setPins: setPins, setInputChoice: setInputChoice,
-    openApp: openApp, openTvSettings: openTvSettings, appIcon: appIcon, state: state
+    openApp: openApp, openTvSettings: openTvSettings, appIcon: appIcon, notBusy: notBusy, state: state
   };
 })(window.Bezel);

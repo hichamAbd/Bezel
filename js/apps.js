@@ -24,6 +24,7 @@
     layer = { root: root, memory: {}, onBack: close, onLongPress: options, onFocus: keepInView, close: close };
     build();
     nav.push(layer);
+    home.refreshApps().then(function () { if (layer) rebuild(); });   // pick up newly installed apps
   }
   function close() {
     if (!layer) return;

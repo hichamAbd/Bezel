@@ -22,12 +22,13 @@
 
     // Back from an input, an app or Samsung Home.
     Bezel.caps.onVisible(function () {
+      Bezel.home.notBusy();
       Bezel.caps.hideInput();
       Bezel.home.closeSource();
       Bezel.home.applyTheme();
       Bezel.home.tick();
       Bezel.home.refreshInputs();
-      Bezel.home.refreshApps();
+      Bezel.home.refreshApps(true);
       Bezel.idle.arm();
     });
     // Opened again by the TV (autorun, Home): start from the home row.
