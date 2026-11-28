@@ -5,16 +5,13 @@
    (js/boot.js + tizen/config.xml) this screen can run on; raise it only when a
    change needs a reinstall from the PC. */
 window.BEZEL_MANIFEST = {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Now a real TV app: the screen is inside the package, so it works offline and can control the TV.",
-    "Gallery look: the highlighted input or app fills the screen.",
-    "Inputs switch the TV for real, are recognised automatically and update live.",
-    "Pin your own apps; All apps shows the rest with the TV's real icons.",
-    "Updates download on the TV when you press Check, with automatic rollback.",
-    "Dims after 10 minutes to protect the OLED panel."
+    "TV settings tile: asks the TV for its settings screen the standard way, then tries known app IDs.",
+    "Settings › Advanced › TV Settings app: shows only likely matches, with Show all apps.",
+    "TV check lists the apps that look like the TV's settings."
   ],
   "styles": ["css/fonts.css", "css/bezel.css"],
   "scripts": [

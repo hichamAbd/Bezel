@@ -35,6 +35,9 @@
   var listeners = {}, nextId = 1, launchFails = {};
 
   window.tizen = {
+    ApplicationControl: function (operation, uri, mime, category, data) {
+      this.operation = operation; this.uri = uri; this.mime = mime; this.category = category; this.data = data || [];
+    },
     systeminfo: {
       getPropertyValue: function (prop, ok, fail) { log('getPropertyValue', arguments); later(function () { prop === 'VIDEOSOURCE' ? ok(JSON.parse(JSON.stringify(ports))) : fail(new Error('unsupported')); }); },
       addPropertyValueChangeListener: function (prop, fn) { log('addPropertyValueChangeListener', arguments); listeners[nextId] = fn; return nextId++; },
@@ -51,6 +54,10 @@
       getAppsInfo: function (ok) { log('getAppsInfo', arguments); later(function () { ok(JSON.parse(JSON.stringify(apps))); }); },
       getAppInfo: function (id) { var a = apps.filter(function (x) { return x.id === id; })[0]; if (!a) throw new Error('NotFoundError'); return a; },
       launch: function (id, ok, fail) { log('launch', arguments); later(function () { launchFails[id] ? fail(new Error('launch denied')) : ok(); }); },
+      launchAppControl: function (control, id, ok, fail) {
+        log('launchAppControl', [control.operation, id]);
+        later(function () { launchFails[control.operation] ? fail(new Error('no app for ' + control.operation)) : ok(); });
+      },
       getCurrentApplication: function () { return { appInfo: { id: 'BezelHome1.Bezel' }, exit: function () {}, hide: function () {} }; }
     },
     tvinputdevice: { registerKey: function (k) { log('registerKey', arguments); } }

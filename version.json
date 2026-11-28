@@ -1,14 +1,11 @@
 {
-  "version": "0.3.0",
+  "version": "0.3.1",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Now a real TV app: the screen is inside the package, so it works offline and can control the TV.",
-    "Gallery look: the highlighted input or app fills the screen.",
-    "Inputs switch the TV for real, are recognised automatically and update live.",
-    "Pin your own apps; All apps shows the rest with the TV's real icons.",
-    "Updates download on the TV when you press Check, with automatic rollback.",
-    "Dims after 10 minutes to protect the OLED panel."
+    "TV settings tile: asks the TV for its settings screen the standard way, then tries known app IDs.",
+    "Settings \u203a Advanced \u203a TV Settings app: shows only likely matches, with Show all apps.",
+    "TV check lists the apps that look like the TV's settings."
   ],
   "styles": [
     "css/fonts.css",
@@ -61,8 +58,8 @@
     },
     {
       "path": "js/caps.js",
-      "bytes": 11289,
-      "sha256": "5aa5357deca82a4ea2375f0c7a2e7fe37204c687b9ffda7182360338520bcf1f"
+      "bytes": 12518,
+      "sha256": "8270e1fc82334d548a822388ff9962ebd22f5b8c1ae490dd5aa84e4a18d19de3"
     },
     {
       "path": "js/nav.js",
@@ -86,8 +83,8 @@
     },
     {
       "path": "js/settings.js",
-      "bytes": 20938,
-      "sha256": "740d91939821e699043e1c7b73cfb4f6b0cc9f66457ecc195ee4c4ef443fe133"
+      "bytes": 21380,
+      "sha256": "07abc38a0da7e6f3a27658a71b9efcce84161e2ca563861d394e119ebfa57398"
     },
     {
       "path": "js/idle.js",

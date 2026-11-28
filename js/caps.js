@@ -28,7 +28,11 @@
 
   var VIEWER_APP = 'org.tizen.tv-viewer';
   var SAMSUNG_HOME_APP = 'com.samsung.tv.csfs';
-  var SETTINGS_APPS = ['org.tizen.settings', 'com.samsung.tv.settings', 'org.tizen.tv-settings'];
+  // The settings screen: first the standard Tizen request (no app ID needed),
+  // then app IDs seen on Samsung TVs. Only IDs installed on this TV are tried.
+  var SETTINGS_OPERATION = 'http://tizen.org/appcontrol/operation/setting';
+  var SETTINGS_APPS = ['org.tizen.settings-tv-ref', 'org.tizen.settings', 'com.samsung.tv.settings', 'org.tizen.tv-settings'];
+  var SETTINGS_LIKE = /setting|ajuste|configura/i;
   var HIDDEN_APP = /service|emanual|companion|dummy|widget|tv-viewer|hbbtv|csfs/i;
   var ICON_CACHE = '/opt/share/webappservice/apps_icon/';
   var ICON_CACHE_ID = /\/apps_icon\/(?:all|FirstScreen)\/(\d+)\//;
@@ -168,9 +172,21 @@
     if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
     return launchFirst([Bezel.store.get('homeAppId'), SAMSUNG_HOME_APP]).then(function () { return { mode: 'native' }; });
   }
+  function launchOperation(operation) {
+    return call(function (ok, fail) {
+      T.application.launchAppControl(new T.ApplicationControl(operation, null, null, null, null), null, ok, fail, null);
+    });
+  }
   function openTvSettings() {
     if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
-    return launchFirst([Bezel.store.get('settingsAppId')].concat(SETTINGS_APPS)).then(function () { return { mode: 'native' }; });
+    var chosen = Bezel.store.get('settingsAppId');
+    var first = chosen ? launch(chosen) : Promise.reject(new Error('no app chosen'));
+    return first.catch(function () {
+      if (!has(['application', 'launchAppControl']) || !T.ApplicationControl) throw new Error('no app control');
+      return launchOperation(SETTINGS_OPERATION);
+    }).catch(function () {
+      return launchFirst(SETTINGS_APPS.filter(appExists));
+    }).then(function () { return { mode: 'native' }; });
   }
 
   /* ---------- lifecycle and keys ---------- */
@@ -205,7 +221,11 @@
       lines.push(['Settings app', SETTINGS_APPS.filter(appExists).join(', ') || 'none of the usual IDs']);
       lines.push(['This app', selfId() || '—']);
     }
-    return readPorts().then(function (ports) {
+    var settingsLike = !T ? Promise.resolve() : listAllApps().then(function (apps) {
+      var ids = apps.filter(function (a) { return SETTINGS_LIKE.test(a.id + ' ' + a.name); }).map(function (a) { return a.id; });
+      lines.push(['Settings-like apps', ids.join(', ') || 'none']);
+    }, function () {});
+    return settingsLike.then(readPorts).then(function (ports) {
       lines.push(['HDMI ports', ports.map(function (p) {
         return p.label + (p.detected ? ' "' + p.detected + '"' : '') + (p.connected ? ' on' : ' off') + (p.active ? ' (active)' : '');
       }).join(' · ') || 'none reported']);
@@ -222,6 +242,6 @@
     listApps: listApps, listAllApps: listAllApps, launchApp: launchApp,
     openSamsungHome: openSamsungHome, openTvSettings: openTvSettings,
     registerKeys: registerKeys, onVisible: onVisible, onRelaunch: onRelaunch, report: report,
-    SAMSUNG_HOME_APP: SAMSUNG_HOME_APP, SETTINGS_APPS: SETTINGS_APPS
+    SAMSUNG_HOME_APP: SAMSUNG_HOME_APP, SETTINGS_APPS: SETTINGS_APPS, SETTINGS_LIKE: SETTINGS_LIKE
   };
 })(window.Bezel);

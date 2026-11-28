@@ -287,14 +287,22 @@
   }
 
   /* ---------- app pickers (Samsung Home / TV Settings) ---------- */
-  function pickApp(key, title) {
+  // Shows only the likely matches first; "Show all apps" lists everything.
+  function pickApp(key, title, showAll) {
     caps.listAllApps().then(function (apps) {
-      var hint = key === 'settingsAppId' ? /setting|ajuste|configura/i : /home|hub|csfs|launcher/i;
-      apps.sort(function (a, b) { return (hint.test(b.name + b.id) ? 1 : 0) - (hint.test(a.name + a.id) ? 1 : 0) || a.name.localeCompare(b.name); });
-      var items = [{ label: 'Automatic', run: function () { store.set(key, ''); if (layer) rebuild(); } }].concat(apps.slice(0, 80).map(function (a) {
-        return { label: a.name + '  ·  ' + a.id, run: function () { store.set(key, a.id); if (layer) rebuild(); } };
-      }));
-      var d = dialog.menu(title, 'CHOOSE AN APP', items, 'Likely matches are listed first.');
+      var hint = key === 'settingsAppId' ? caps.SETTINGS_LIKE : /home|hub|csfs|launcher/i;
+      var likely = apps.filter(function (a) { return hint.test(a.name + ' ' + a.id); });
+      var list = showAll || !likely.length ? apps : likely;
+      var items = [{ label: 'Automatic', primary: !store.get(key), run: function () { store.set(key, ''); if (layer) rebuild(); } }]
+        .concat(list.slice(0, 120).map(function (a) {
+          return { label: a.name + '  ·  ' + a.id, primary: store.get(key) === a.id, run: function () { store.set(key, a.id); if (layer) rebuild(); } };
+        }));
+      if (!showAll && likely.length) {
+        items.push({ label: 'Show all apps (' + apps.length + ')…', run: function () { pickApp(key, title, true); } });
+      }
+      var text = showAll || !likely.length ? 'Every app on this TV.'
+        : 'Apps that look right. Pick one, then try the tile; Automatic undoes it.';
+      var d = dialog.menu(title, 'CHOOSE AN APP', items, text);
       d.box.classList.add('scrolling');
     }, function (e) { Bezel.toast("Couldn't read the app list"); Bezel.log.report('pick app', e); });
   }
