@@ -1,11 +1,11 @@
 {
-  "version": "0.3.1",
+  "version": "0.3.2",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
+    "TV check: Show as QR code. Scan it with your phone to copy the TV's details and app list.",
     "TV settings tile: asks the TV for its settings screen the standard way, then tries known app IDs.",
-    "Settings \u203a Advanced \u203a TV Settings app: shows only likely matches, with Show all apps.",
-    "TV check lists the apps that look like the TV's settings."
+    "Settings \u203a Advanced \u203a TV Settings app: shows only likely matches, with Show all apps."
   ],
   "styles": [
     "css/fonts.css",
@@ -19,6 +19,7 @@
     "js/caps.js",
     "js/nav.js",
     "js/updater.js",
+    "js/qr.js",
     "js/home.js",
     "js/apps.js",
     "js/settings.js",
@@ -33,8 +34,8 @@
     },
     {
       "path": "css/bezel.css",
-      "bytes": 17749,
-      "sha256": "44876cabafa272f91ef236d4d0d917cd785a7b27d059cc46a67b8c6a5cc41e59"
+      "bytes": 18003,
+      "sha256": "64dcd93afbd41a50f052c09d620d0ba21550e59cec096d53a8ed76815c347670"
     },
     {
       "path": "js/core.js",
@@ -72,6 +73,11 @@
       "sha256": "8b2edf5a64dfffeb64c4903f4372fc14cddc54c922a9c7bfdf75a261d49f3b87"
     },
     {
+      "path": "js/qr.js",
+      "bytes": 11154,
+      "sha256": "e00a74d025e3b89e60fe38f019a27c90469c8ff97d1a85409e95f48239e71607"
+    },
+    {
       "path": "js/home.js",
       "bytes": 19503,
       "sha256": "4e542f0356b58ed00ab762a3ed5c0a8ff7feff72ea3a6a55670e2f16d1fb3e64"
@@ -83,8 +89,8 @@
     },
     {
       "path": "js/settings.js",
-      "bytes": 21380,
-      "sha256": "07abc38a0da7e6f3a27658a71b9efcce84161e2ca563861d394e119ebfa57398"
+      "bytes": 23872,
+      "sha256": "7ee08c2aeeb88dd962824572656a411d68cedbc53e8523bfee758177e6aec31f"
     },
     {
       "path": "js/idle.js",

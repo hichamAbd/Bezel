@@ -325,10 +325,51 @@
         el('div', { class: 'tvcheck' }, lines.map(function (l) {
           return el('div', { class: 'tvcheck-row' }, [el('span', { class: 'k', text: l[0] }), el('span', { class: 'v', text: l[1] })]);
         })),
-        el('div', { class: 'd-actions row' }, [el('button', { class: 'd-btn primary focusable', fid: 'tvcheck-ok', onclick: close }, 'Close')])
+        el('div', { class: 'd-actions row' }, [
+          el('button', { class: 'd-btn primary focusable', fid: 'tvcheck-qr', onclick: function () { close(); showQr(lines); } }, 'Show as QR code'),
+          el('button', { class: 'd-btn focusable', fid: 'tvcheck-ok', onclick: close }, 'Close')
+        ])
       ]));
       D.screen().appendChild(veil);
       nav.push({ root: veil, onBack: close });
+    });
+  }
+
+  // The TV check plus every app on the TV, as QR codes to scan with a phone.
+  function showQr(lines) {
+    caps.listAllApps().catch(function () { return []; }).then(function (apps) {
+      var text = ['Bezel TV check, ' + new Date().toISOString().slice(0, 16).replace('T', ' ')]
+        .concat(lines.map(function (l) { return l[0] + ': ' + l[1]; }))
+        .concat(['Apps (' + apps.length + '):'])
+        .concat(apps.map(function (a) { return a.id + ' | ' + a.name + (a.show === false ? ' | hidden' : ''); }))
+        .join('\n');
+      var parts = Bezel.qr.pages(text, 900), page = 0;
+      var veil = el('div', { class: 'veil' }), box = el('div', { class: 'dialog qr-dialog' });
+      var close = function () { if (!veil.parentNode) return; veil.remove(); nav.pop(); };
+      function go(delta) { page = Bezel.util.clamp(page + delta, 0, parts.length - 1); draw(delta > 0 ? 'qr-next' : 'qr-prev'); }
+      function draw(focusFid) {
+        D.clear(box);
+        var code = el('div', { class: 'qr-code' });
+        try { code.appendChild(Bezel.qr.svg(parts[page])); }
+        catch (e) { code.appendChild(el('div', { class: 'd-text', text: 'Could not make the code: ' + e.message })); }
+        box.appendChild(code);
+        box.appendChild(el('div', { class: 'qr-side' }, [
+          el('div', { class: 'eyebrow', text: 'TV CHECK · CODE ' + (page + 1) + ' OF ' + parts.length }),
+          el('h2', { class: 'd-title', text: 'Scan with your phone' }),
+          el('p', { class: 'd-text', text: 'Point your phone camera at the code, open the text, copy it, and paste it in your Claude chat.' +
+            (parts.length > 1 ? ' Then show the next code.' : '') }),
+          el('div', { class: 'd-actions' }, [
+            page < parts.length - 1 ? el('button', { class: 'd-btn primary focusable', fid: 'qr-next', onclick: function () { go(1); } }, 'Next code') : null,
+            page > 0 ? el('button', { class: 'd-btn focusable', fid: 'qr-prev', onclick: function () { go(-1); } }, 'Previous code') : null,
+            el('button', { class: 'd-btn focusable', fid: 'qr-close', onclick: close }, 'Close')
+          ])
+        ]));
+        nav.restore(focusFid);
+      }
+      veil.appendChild(box);
+      D.screen().appendChild(veil);
+      nav.push({ root: veil, onBack: close });
+      draw('qr-next');
     });
   }
 
