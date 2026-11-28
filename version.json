@@ -1,10 +1,13 @@
 {
-  "version": "0.3.5",
+  "version": "0.3.6",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Faster: the row is redrawn only when an HDMI device really changes, and the TV skips fades and zoom animations.",
-    "Settings \u203a Advanced \u203a Find the TV settings screen: try each way, keep the one that opens the panel you want."
+    "Settings \u203a Advanced \u203a Close Bezel: stops it completely and shows Samsung Home.",
+    "Everything fits the screen: All apps, TV check and dialogs no longer spill over the edges.",
+    "Apps use their own icon first; hold OK on an app to use a letter instead of a wrong picture.",
+    "Solid pictures for devices that are off, brighter letter icons.",
+    "Calmer on the TV: no zoom on focus and no scrolling motion."
   ],
   "styles": [
     "css/fonts.css",
@@ -33,8 +36,8 @@
     },
     {
       "path": "css/bezel.css",
-      "bytes": 18039,
-      "sha256": "e791a7f9395e863b7029fb6eeb0028c1d5e4169bc9d44a6d0f5453e67fa4c5d6"
+      "bytes": 18560,
+      "sha256": "51f16f421451604f27a9d20469990ea1d4ce7e6cc719dbdbcb51a3f23778245d"
     },
     {
       "path": "js/core.js",
@@ -43,8 +46,8 @@
     },
     {
       "path": "js/store.js",
-      "bytes": 5631,
-      "sha256": "a3decdfee94e81e474727cb558156527a05e159655fd6de9a90fa85f5686f90a"
+      "bytes": 5772,
+      "sha256": "b79fffad7edfe1897dfc43ce806a3213db8da86a532edc4d3faef93647a7e20a"
     },
     {
       "path": "js/catalog.js",
@@ -58,8 +61,8 @@
     },
     {
       "path": "js/caps.js",
-      "bytes": 15347,
-      "sha256": "85141ee70706e365ed123c945c0ee47c7bf28af7fbe5416cc88a80bc47d9314d"
+      "bytes": 16080,
+      "sha256": "412d4605d49a86a161e554918bff0b3e36e288ea3ca822b7aefd440d01544be7"
     },
     {
       "path": "js/nav.js",
@@ -78,18 +81,18 @@
     },
     {
       "path": "js/home.js",
-      "bytes": 21414,
-      "sha256": "609dca2517cba429ffba79bf6124c06498316f5f8586f9fc595e21f8dc17f458"
+      "bytes": 21559,
+      "sha256": "b1abc72a3197dcf56c52e4d73348f274e10ee0c076abd99d57ba723f62161eac"
     },
     {
       "path": "js/apps.js",
-      "bytes": 6119,
-      "sha256": "cca50dfb0f70162702c71bc1cb75dc8ec5252db62f9b59255492f188f821b0bc"
+      "bytes": 6228,
+      "sha256": "66f163cdfea6359d93a2ed5b1fc8b0a6d436ab7ade850baa5b0ce6ce5298e342"
     },
     {
       "path": "js/settings.js",
-      "bytes": 26583,
-      "sha256": "d38615bacb466ec8e94dbb52bff3a8a2acd8ab4581b3ea687dab84e0226adb12"
+      "bytes": 27216,
+      "sha256": "fe726fda5e7c4be3aa914e541c1b1cc0496126d45ee5d2b516a3a556edd8b1c6"
     },
     {
       "path": "js/idle.js",
@@ -98,8 +101,8 @@
     },
     {
       "path": "js/main.js",
-      "bytes": 2761,
-      "sha256": "f54b68413279c00e3fbef288188614929c70dbe7e0b4811b2f1fea1dc95b3316"
+      "bytes": 3185,
+      "sha256": "990fe7e9e7594567359730c8f9d40ac17865e84e65729e1e349dee0c22007cd5"
     },
     {
       "path": "fonts/plex-mono-400-latin-ext.woff2",

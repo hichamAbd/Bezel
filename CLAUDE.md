@@ -101,6 +101,22 @@ authored "Claude <noreply@anthropic.com>"). The TV UI is dark by design.
 - Device pictures: `tools/render/devices.html` + `render.py` (headless Chrome,
   WebGL2); add the key to `catalog.js` DEVICES.
 
+## Learned on the real TV (v0.3.1–0.3.6)
+- TV settings: `com.samsung.tv.quicksetting` is the full-width quick bar;
+  `com.samsung.tv.coba.setting` an older full-screen menu. The newer left-side
+  panel isn't confirmed; Settings › Advanced › Find the TV settings screen lets
+  him try each way (`settingsMethod` = 'main:'|'default:'|'launch:'<id> or 'setting:').
+- getAppsInfo returns ~520 apps; All apps shows store IDs (numeric or 10-char
+  package) + browser/store/netflix; the rest is "system".
+- Store icon cache can hold promotional art (YouTube showed a pinwheel): own
+  iconPath first; per-app "letter instead of picture" (`letterIcons`).
+- Lag: the TV fires VIDEOSOURCE changes often; the row only redraws on real
+  changes. On the TV (`html.tv`) no fades, no zoom on focus, no scroll motion.
+- Sizing: main.js sets the root font size from innerWidth/innerHeight (vw/vh
+  were unreliable); dialogs cap their height, values ellipsize.
+- Not possible without root: forcing HDMI-CEC, closing other apps ("clear RAM":
+  needs a partner/platform privilege). Close Bezel = open Samsung Home, then exit().
+
 ## Ideas for later
 Home-return watcher service; Live TV tile (VIDEOSOURCE type TV); per-app
 backdrops from the TV's artwork; verified CSP on the TV; restore last good

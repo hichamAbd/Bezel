@@ -105,7 +105,7 @@
   function appIcon(app, cls) {
     var box = el('div', { class: cls, style: { '--h': String(catalog.appHue(app.name)) } });
     var mono = el('span', { class: 'mono', text: catalog.monogram(app.name) });
-    if (app.icons && app.icons.length) {
+    if (app.icons && app.icons.length && store.get('letterIcons').indexOf(app.id) < 0) {
       box.appendChild(D.img(app.icons, null, function (img) { img.remove(); box.appendChild(mono); }));
     } else {
       box.appendChild(mono);
@@ -358,9 +358,18 @@
         { label: 'Open', run: function () { openApp(app); } },
         { label: 'Move left', run: function () { movePin(app.id, -1); nav.restore(fid); } },
         { label: 'Move right', run: function () { movePin(app.id, 1); nav.restore(fid); } },
-        { label: 'Remove from home', run: function () { setPins(pins().filter(function (id) { return id !== app.id; })); render(); } }
+        { label: 'Remove from home', run: function () { setPins(pins().filter(function (id) { return id !== app.id; })); render(); } },
+        { label: iconToggleLabel(app), run: function () { toggleLetterIcon(app); nav.restore(fid); } }
       ]);
     }
+  }
+  function iconToggleLabel(app) {
+    return store.get('letterIcons').indexOf(app.id) < 0 ? 'Use a letter instead of its picture' : 'Use its picture again';
+  }
+  function toggleLetterIcon(app) {
+    var list = store.get('letterIcons');
+    store.set('letterIcons', list.indexOf(app.id) < 0 ? list.concat([app.id]) : list.filter(function (id) { return id !== app.id; }));
+    render();
   }
   function setInputChoice(key, patch) {
     var inputs = JSON.parse(JSON.stringify(store.get('inputs')));
@@ -466,6 +475,7 @@
     start: start, render: render, refreshInputs: refreshInputs, refreshApps: refreshApps,
     applyTheme: applyTheme, tick: tick, computeInputs: computeInputs, closeSource: closeSource,
     backToHome: backToHome, pins: pins, setPins: setPins, setInputChoice: setInputChoice,
-    openApp: openApp, openTvSettings: openTvSettings, appIcon: appIcon, notBusy: notBusy, state: state
+    openApp: openApp, openTvSettings: openTvSettings, appIcon: appIcon, notBusy: notBusy,
+    iconToggleLabel: iconToggleLabel, toggleLetterIcon: toggleLetterIcon, state: state
   };
 })(window.Bezel);

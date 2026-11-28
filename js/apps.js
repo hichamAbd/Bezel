@@ -114,6 +114,7 @@
         home.render();
         rebuild(fid);
       } },
+      { label: home.iconToggleLabel(app), run: function () { home.toggleLetterIcon(app); rebuild(fid); } },
       { label: 'Open', run: function () { home.openApp(app); } }
     ]);
   }

@@ -18,6 +18,7 @@
   var DEFAULTS = {
     pins: null,              // app ids on the home row, in order; null = never chosen
     hiddenApps: [],          // app ids hidden from All apps
+    letterIcons: [],         // app ids shown with a letter instead of the TV's picture
     inputs: {},              // 'HDMI:1' -> { device: 'auto' | catalog key, hidden: bool }
     hideEmptyPorts: true,    // hide ports with nothing known plugged in
     accent: 'calendar',      // 'calendar' or a key of Bezel.themes.ACCENTS
@@ -53,6 +54,7 @@
     var pins = idList(raw.pins);
     if (pins) c.pins = pins;
     c.hiddenApps = idList(raw.hiddenApps) || [];
+    c.letterIcons = idList(raw.letterIcons) || [];
     if (isObj(raw.inputs)) {
       Object.keys(raw.inputs).slice(0, 16).forEach(function (k) {
         var v = raw.inputs[k];

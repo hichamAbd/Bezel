@@ -139,9 +139,12 @@
     var list = [];
     var cached = (app.iconPath || '').match(ICON_CACHE_ID);
     var storeId = cached ? cached[1] : (/^\d+$/.test(app.id) ? app.id : '');
+    // The app's own icon first: the store's cached artwork is sometimes a
+    // promotional picture rather than the logo (YouTube showed a pinwheel).
+    if (app.iconPath && !ICON_CACHE_ID.test(app.iconPath)) list.push(app.iconPath);
     if (storeId) {
-      list.push(ICON_CACHE + 'all/' + storeId + '/304x304.png');
       list.push(ICON_CACHE + 'FirstScreen/' + storeId + '/250x250.png');
+      list.push(ICON_CACHE + 'all/' + storeId + '/304x304.png');
     }
     if (app.iconPath && list.indexOf(app.iconPath) < 0) list.push(app.iconPath);
     return list;
@@ -184,6 +187,15 @@
   function openSamsungHome() {
     if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
     return launchFirst([Bezel.store.get('homeAppId'), SAMSUNG_HOME_APP]).then(function () { return { mode: 'native' }; });
+  }
+  // Stops Bezel completely (it starts again from scratch next time), after
+  // putting Samsung's home on screen so the TV is never left blank.
+  function closeBezel() {
+    if (!T || !has(['application', 'getCurrentApplication'])) return Promise.resolve({ mode: 'demo' });
+    return openSamsungHome().catch(function () { /* exit anyway */ }).then(function () {
+      T.application.getCurrentApplication().exit();
+      return { mode: 'native' };
+    });
   }
   // operation: an app-control operation URI; id: the app, or null to let the TV choose.
   function launchOperation(operation, id) {
@@ -280,7 +292,7 @@
     readPorts: readPorts, watchPorts: watchPorts, switchInput: switchInput, hideInput: hideInput,
     listApps: listApps, listAllApps: listAllApps, launchApp: launchApp,
     openSamsungHome: openSamsungHome, openTvSettings: openTvSettings,
-    runMethod: runMethod, settingsTrials: settingsTrials,
+    runMethod: runMethod, settingsTrials: settingsTrials, closeBezel: closeBezel,
     registerKeys: registerKeys, onVisible: onVisible, onRelaunch: onRelaunch, report: report,
     SAMSUNG_HOME_APP: SAMSUNG_HOME_APP, SETTINGS_APPS: SETTINGS_APPS, SETTINGS_LIKE: SETTINGS_LIKE
   };

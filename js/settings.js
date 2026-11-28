@@ -117,7 +117,7 @@
     ]), onOk || function () { choices[fid](1); });
   }
   function link(fid, title, desc, valueText, onclick) {
-    return row(fid, title, desc, el('span', { class: 'link' }, [valueText || '', el('span', { class: 'arrow', text: '›' })]), onclick);
+    return row(fid, title, desc, el('span', { class: 'link' }, [el('span', { class: 'link-text', text: valueText || '' }), el('span', { class: 'arrow', text: '›' })]), onclick);
   }
 
   /* ---------- the sheet ---------- */
@@ -241,6 +241,12 @@
       link('set-find-settings', 'Find the TV settings screen', 'Tries each way of opening the TV’s settings; keep the one you want for the TV settings tile.',
         cfg.settingsMethod ? 'Chosen' : 'Automatic', findSettings),
       link('set-settings-app', 'TV Settings app', 'Or pick the app it opens yourself.', cfg.settingsAppId || 'Automatic', function () { pickApp('settingsAppId', 'TV Settings app'); }),
+      link('set-close', 'Close Bezel', 'Stops Bezel completely and shows Samsung’s home. It starts fresh the next time you open it.', '', function () {
+        dialog.confirm('Close Bezel?', 'Bezel stops and Samsung’s home appears. Open Bezel again from Apps (or switch the TV off and on).', 'Close Bezel', function () {
+          caps.closeBezel().then(function (r) { if (r.mode === 'demo') Bezel.toast('On your TV, Bezel closes and Samsung Home appears'); },
+            function (e) { Bezel.log.report('close', e); Bezel.toast("Couldn't close Bezel"); });
+        });
+      }),
       link('set-reset', 'Reset Bezel', 'Back to defaults: pins, inputs and look. The TV and its apps are untouched.', '', function () {
         dialog.confirm('Reset Bezel?', 'Your pins, input pictures and look go back to defaults.', 'Reset', function () {
           store.reset();

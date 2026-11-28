@@ -39,7 +39,12 @@
     { id: 'com.samsung.tv.ambient-support', name: 'AmbientSupport', show: true },
     { id: 'org.tizen.rm-network-status', name: ' Network status widget ', show: true },
     { id: 'com.samsung.tv.acr', name: 'ACRServiceApp', show: false },
-    { id: 'org.volt.apps', name: 'Apps', show: true }
+    { id: 'org.volt.apps', name: 'Apps', show: true },
+    { id: 'Lng0123456.Longname', name: 'A Very Long Application Name That Keeps Going On And On', show: true },
+    { id: 'Lng0123457.Other', name: 'Another Rather Long Streaming Service Name', show: true },
+    { id: 'org.tizen.homesetting', name: 'HomeSetting', show: true },
+    { id: 'com.samsung.tv.coba.setting.networksettings', name: 'NetworkSettings', show: true },
+    { id: 'com.samsung.tv.coba.setting.screenratio', name: 'ScreenRatio Setting', show: true }
   ];
   var listeners = {}, nextId = 1, launchFails = {};
 

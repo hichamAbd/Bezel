@@ -5,12 +5,15 @@
    (js/boot.js + tizen/config.xml) this screen can run on; raise it only when a
    change needs a reinstall from the PC. */
 window.BEZEL_MANIFEST = {
-  "version": "0.3.5",
+  "version": "0.3.6",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Faster: the row is redrawn only when an HDMI device really changes, and the TV skips fades and zoom animations.",
-    "Settings › Advanced › Find the TV settings screen: try each way, keep the one that opens the panel you want."
+    "Settings › Advanced › Close Bezel: stops it completely and shows Samsung Home.",
+    "Everything fits the screen: All apps, TV check and dialogs no longer spill over the edges.",
+    "Apps use their own icon first; hold OK on an app to use a letter instead of a wrong picture.",
+    "Solid pictures for devices that are off, brighter letter icons.",
+    "Calmer on the TV: no zoom on focus and no scrolling motion."
   ],
   "styles": ["css/fonts.css", "css/bezel.css"],
   "scripts": [

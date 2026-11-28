@@ -10,6 +10,15 @@
   Bezel.main = function () {
     // On the TV: no fades or zoom animations (they cost more than they give there).
     if (Bezel.env.tv) document.documentElement.classList.add('tv');
+    // Size everything from the real window (1rem = 1/120 of the width on a
+    // 16:9 screen), so the whole 16:9 screen always fits, whatever the TV
+    // reports for vw/vh.
+    var fit = function () {
+      var px = Math.min(window.innerWidth / 120, window.innerHeight / 67.5);
+      if (px > 0) document.documentElement.style.fontSize = px + 'px';
+    };
+    fit();
+    window.addEventListener('resize', fit);
     Bezel.store.load();
     Bezel.caps.registerKeys();
     Bezel.nav.init();
