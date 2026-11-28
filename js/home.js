@@ -64,12 +64,18 @@
     state.inputs = state.ports.map(function (p) { return catalog.describeInput(p, cfg.inputs[p.key]); })
       .filter(function (i) { return !i.hidden && !(cfg.hideEmptyPorts && !i.connected && !i.known); });
   }
+  // The TV reports port changes often (HDMI-CEC chatter); redrawing the row
+  // each time made Bezel lag. Redraw only when something visible changed.
+  var portsShown = '';
   function refreshInputs() {
     return caps.readPorts().then(function (ports) {
       state.ports = ports;
+      var sig = JSON.stringify(ports.map(function (p) { return [p.key, p.detected, p.connected, p.active]; }));
+      if (sig === portsShown) return;
+      portsShown = sig;
       computeInputs();
       render();
-    }).catch(function (e) { Bezel.log.report('read inputs', e); render(); });
+    }).catch(function (e) { Bezel.log.report('read inputs', e); });
   }
   // The TV lists hundreds of apps; reading them is slow. Coming back to Bezel
   // re-reads them at most every few minutes (All apps always re-reads).

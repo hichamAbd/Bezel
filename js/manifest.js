@@ -5,13 +5,12 @@
    (js/boot.js + tizen/config.xml) this screen can run on; raise it only when a
    change needs a reinstall from the PC. */
 window.BEZEL_MANIFEST = {
-  "version": "0.3.4",
+  "version": "0.3.5",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Smoother on the TV: lighter effects (no picture filters, no blurred shadows, gentler animations).",
-    "Shows Opening… and ignores repeat presses while the TV opens an app, input or settings.",
-    "TV settings opens the TV's current settings panel; All Settings is its first entry."
+    "Faster: the row is redrawn only when an HDMI device really changes, and the TV skips fades and zoom animations.",
+    "Settings › Advanced › Find the TV settings screen: try each way, keep the one that opens the panel you want."
   ],
   "styles": ["css/fonts.css", "css/bezel.css"],
   "scripts": [

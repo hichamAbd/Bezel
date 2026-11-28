@@ -8,6 +8,8 @@
   'use strict';
 
   Bezel.main = function () {
+    // On the TV: no fades or zoom animations (they cost more than they give there).
+    if (Bezel.env.tv) document.documentElement.classList.add('tv');
     Bezel.store.load();
     Bezel.caps.registerKeys();
     Bezel.nav.init();
@@ -30,6 +32,7 @@
       Bezel.home.refreshInputs();
       Bezel.home.refreshApps(true);
       Bezel.idle.arm();
+      Bezel.settingsView.onReturn();
     });
     // Opened again by the TV (autorun, Home): start from the home row.
     Bezel.caps.onRelaunch(function () { Bezel.home.backToHome(); });

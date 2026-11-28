@@ -13,6 +13,7 @@
   var APP_ID = /^[\w.\-]{1,128}$/;
   var INPUT_KEY = /^HDMI:\d{1,2}$/;
   var IDLE_CHOICES = [0, 10, 30];
+  var METHOD = /^((launch|main|default):[\w.\-]{1,128}|setting:)$/;
 
   var DEFAULTS = {
     pins: null,              // app ids on the home row, in order; null = never chosen
@@ -27,7 +28,8 @@
     birthMonth: 0,           // 1..12, 0 = not set
     privacyDone: {},         // checklist id -> true
     homeAppId: '',           // override for "Samsung Home"
-    settingsAppId: ''        // override for "TV settings"
+    settingsAppId: '',       // override for "TV settings" (an app ID)
+    settingsMethod: ''       // or a way found with "Find the TV settings screen", e.g. 'main:<app id>'
   };
 
   function copyDefaults() { return JSON.parse(JSON.stringify(DEFAULTS)); }
@@ -77,6 +79,7 @@
     }
     if (typeof raw.homeAppId === 'string' && APP_ID.test(raw.homeAppId)) c.homeAppId = raw.homeAppId;
     if (typeof raw.settingsAppId === 'string' && APP_ID.test(raw.settingsAppId)) c.settingsAppId = raw.settingsAppId;
+    if (typeof raw.settingsMethod === 'string' && METHOD.test(raw.settingsMethod)) c.settingsMethod = raw.settingsMethod;
     return c;
   }
 

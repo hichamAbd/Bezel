@@ -1,11 +1,10 @@
 {
-  "version": "0.3.4",
+  "version": "0.3.5",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "Smoother on the TV: lighter effects (no picture filters, no blurred shadows, gentler animations).",
-    "Shows Opening\u2026 and ignores repeat presses while the TV opens an app, input or settings.",
-    "TV settings opens the TV's current settings panel; All Settings is its first entry."
+    "Faster: the row is redrawn only when an HDMI device really changes, and the TV skips fades and zoom animations.",
+    "Settings \u203a Advanced \u203a Find the TV settings screen: try each way, keep the one that opens the panel you want."
   ],
   "styles": [
     "css/fonts.css",
@@ -34,8 +33,8 @@
     },
     {
       "path": "css/bezel.css",
-      "bytes": 17650,
-      "sha256": "c023fd05cea464f53e1cf4650f5abe9fb4b045f5771fa190b82a4b076509fc01"
+      "bytes": 18039,
+      "sha256": "e791a7f9395e863b7029fb6eeb0028c1d5e4169bc9d44a6d0f5453e67fa4c5d6"
     },
     {
       "path": "js/core.js",
@@ -44,8 +43,8 @@
     },
     {
       "path": "js/store.js",
-      "bytes": 5197,
-      "sha256": "9e49c6e2f27fb9aae86a8dda83c881581c1d1dfa8fa7fd431d1ed4ad03d8d70a"
+      "bytes": 5631,
+      "sha256": "a3decdfee94e81e474727cb558156527a05e159655fd6de9a90fa85f5686f90a"
     },
     {
       "path": "js/catalog.js",
@@ -59,8 +58,8 @@
     },
     {
       "path": "js/caps.js",
-      "bytes": 13813,
-      "sha256": "ff863d43b4d0b3b17ba0c35356730617fcda8c7c03d3afe2a3bcfa4f1c253881"
+      "bytes": 15347,
+      "sha256": "85141ee70706e365ed123c945c0ee47c7bf28af7fbe5416cc88a80bc47d9314d"
     },
     {
       "path": "js/nav.js",
@@ -79,8 +78,8 @@
     },
     {
       "path": "js/home.js",
-      "bytes": 21069,
-      "sha256": "8ac9e356d2fd740b0b494595f4e2d52bc9f64e97a66d96d2da68ca86c6261159"
+      "bytes": 21414,
+      "sha256": "609dca2517cba429ffba79bf6124c06498316f5f8586f9fc595e21f8dc17f458"
     },
     {
       "path": "js/apps.js",
@@ -89,8 +88,8 @@
     },
     {
       "path": "js/settings.js",
-      "bytes": 23746,
-      "sha256": "d50e0a7c32893241d8ce4ad2e67fe6519a96845d2f29847bf9d437f6ecd0483c"
+      "bytes": 26583,
+      "sha256": "d38615bacb466ec8e94dbb52bff3a8a2acd8ab4581b3ea687dab84e0226adb12"
     },
     {
       "path": "js/idle.js",
@@ -99,8 +98,8 @@
     },
     {
       "path": "js/main.js",
-      "bytes": 2568,
-      "sha256": "6c3194ffc8313a5c00d402a301ef967d176f46d79ccd73fc4cd4e2b0495f38a0"
+      "bytes": 2761,
+      "sha256": "f54b68413279c00e3fbef288188614929c70dbe7e0b4811b2f1fea1dc95b3316"
     },
     {
       "path": "fonts/plex-mono-400-latin-ext.woff2",

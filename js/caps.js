@@ -185,15 +185,41 @@
     if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
     return launchFirst([Bezel.store.get('homeAppId'), SAMSUNG_HOME_APP]).then(function () { return { mode: 'native' }; });
   }
-  function launchOperation(operation) {
+  // operation: an app-control operation URI; id: the app, or null to let the TV choose.
+  function launchOperation(operation, id) {
     return call(function (ok, fail) {
-      T.application.launchAppControl(new T.ApplicationControl(operation, null, null, null, null), null, ok, fail, null);
+      T.application.launchAppControl(new T.ApplicationControl(operation, null, null, null, null), id || null, ok, fail, null);
     });
+  }
+  var OPERATIONS = { main: 'http://tizen.org/appcontrol/operation/main', default: 'http://tizen.org/appcontrol/operation/default' };
+  // A "way" is 'launch:<id>', 'main:<id>', 'default:<id>' or 'setting:' (the standard request).
+  function runMethod(method) {
+    if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
+    var i = method.indexOf(':'), kind = method.slice(0, i), id = method.slice(i + 1);
+    var run = kind === 'launch' ? launch(id)
+      : kind === 'setting' ? launchOperation(SETTINGS_OPERATION, null)
+      : launchOperation(OPERATIONS[kind], id);
+    return run.then(function () { return { mode: 'native' }; });
+  }
+  // Ways to try for the TV's settings screen, on this TV.
+  function settingsTrials() {
+    var list = [];
+    function add(id, label) {
+      if (!T || !appExists(id)) return;
+      ['main', 'default', 'launch'].forEach(function (kind, n) {
+        list.push({ method: kind + ':' + id, label: label + ', way ' + (n + 1) });
+      });
+    }
+    add('com.samsung.tv.coba.setting', 'Settings panel');
+    add('org.tizen.homesetting', 'Home settings');
+    add('com.samsung.tv.quicksetting', 'Quick settings bar');
+    list.push({ method: 'setting:', label: 'Standard settings request' });
+    return list;
   }
   function openTvSettings() {
     if (!T || !has(['application', 'launch'])) return Promise.resolve({ mode: 'demo' });
-    var chosen = Bezel.store.get('settingsAppId');
-    var first = chosen ? launch(chosen) : Promise.reject(new Error('no app chosen'));
+    var method = Bezel.store.get('settingsMethod'), chosen = Bezel.store.get('settingsAppId');
+    var first = method ? runMethod(method) : chosen ? launch(chosen) : Promise.reject(new Error('no app chosen'));
     return first.catch(function () {
       return launchFirst(SETTINGS_APPS.filter(appExists));
     }).catch(function () {
@@ -254,6 +280,7 @@
     readPorts: readPorts, watchPorts: watchPorts, switchInput: switchInput, hideInput: hideInput,
     listApps: listApps, listAllApps: listAllApps, launchApp: launchApp,
     openSamsungHome: openSamsungHome, openTvSettings: openTvSettings,
+    runMethod: runMethod, settingsTrials: settingsTrials,
     registerKeys: registerKeys, onVisible: onVisible, onRelaunch: onRelaunch, report: report,
     SAMSUNG_HOME_APP: SAMSUNG_HOME_APP, SETTINGS_APPS: SETTINGS_APPS, SETTINGS_LIKE: SETTINGS_LIKE
   };

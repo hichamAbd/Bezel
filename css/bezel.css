@@ -250,3 +250,8 @@ body.idle #screen{background:#000}
   *,*::before,*::after{animation:none !important;transition:none !important}
 }
 .still *,.still *::before,.still *::after{animation:none !important;transition:none !important}
+/* On the TV: instant focus and pictures, a short scroll for the row and lists. */
+.tv .tile,.tv .atile,.tv .ptile,.tv .chip,.tv .srow,.tv .d-btn,.tv .bd,.tv .switch,.tv .switch::after{transition:none}
+.tv .art,.tv .sheet,.tv .apps-layer,.tv .settings-layer,.tv .veil{animation:none}
+.tv .art.out{display:none}
+.tv .track,.tv .apps-grid,.tv .sheet-body{transition:transform .2s ease}

@@ -238,7 +238,9 @@
     body.appendChild(section('ADVANCED', [
       link('set-check', 'TV check', 'What this TV supports. Take a photo of it if something does not work.', '', openTvCheck),
       link('set-home-app', 'Samsung Home app', 'Used by the Samsung Home button.', cfg.homeAppId || 'Automatic', function () { pickApp('homeAppId', 'Samsung Home app'); }),
-      link('set-settings-app', 'TV Settings app', 'Used by the TV settings tile.', cfg.settingsAppId || 'Automatic', function () { pickApp('settingsAppId', 'TV Settings app'); }),
+      link('set-find-settings', 'Find the TV settings screen', 'Tries each way of opening the TV’s settings; keep the one you want for the TV settings tile.',
+        cfg.settingsMethod ? 'Chosen' : 'Automatic', findSettings),
+      link('set-settings-app', 'TV Settings app', 'Or pick the app it opens yourself.', cfg.settingsAppId || 'Automatic', function () { pickApp('settingsAppId', 'TV Settings app'); }),
       link('set-reset', 'Reset Bezel', 'Back to defaults: pins, inputs and look. The TV and its apps are untouched.', '', function () {
         dialog.confirm('Reset Bezel?', 'Your pins, input pictures and look go back to defaults.', 'Reset', function () {
           store.reset();
@@ -419,5 +421,49 @@
     });
   }
 
-  Bezel.settingsView = { open: open, close: close, pickDevice: pickDevice, runUpdateCheck: runUpdateCheck };
+  /* ---------- finding the TV's settings screen ----------
+     Each way is tried for real; the TV then shows whatever opened. Back in
+     Bezel, it asks whether that was the right screen and keeps it if so. */
+  var trial = null;   // { method, label, at }
+  var TRIAL_ANSWER_MS = 10 * 60000;
+  function findSettings() {
+    var ways = caps.settingsTrials();
+    var items = [{ label: 'Automatic (forget my choice)', run: function () {
+      store.set('settingsMethod', ''); store.set('settingsAppId', '');
+      if (layer) rebuild('set-find-settings');
+      Bezel.toast('The TV settings tile is back to automatic');
+    } }].concat(ways.map(function (w) {
+      return { label: w.label + (store.get('settingsMethod') === w.method ? '  ✓' : ''), run: function () { tryWay(w); } };
+    }));
+    var d = dialog.menu('Find the TV settings screen', 'ADVANCED', items,
+      'Pick a way: the TV opens whatever it leads to. Come back to Bezel (Home, then Bezel) and say whether it was the screen you want.');
+    d.box.classList.add('scrolling');
+  }
+  function tryWay(w) {
+    trial = { method: w.method, label: w.label, at: Date.now() };
+    caps.runMethod(w.method).then(function (r) {
+      if (r.mode === 'demo') { Bezel.toast('On your TV, this opens: ' + w.label); trial = null; }
+    }, function (e) {
+      trial = null;
+      Bezel.log.report('try ' + w.method, e);
+      Bezel.toast(w.label + ' did not open (' + (e && (e.name || e.message) || 'error') + '). Try the next one.');
+      findSettings();
+    });
+  }
+  // Called when Bezel comes back to the front.
+  function onReturn() {
+    if (!trial || Date.now() - trial.at > TRIAL_ANSWER_MS) { trial = null; return; }
+    var t = trial;
+    trial = null;
+    dialog.menu('Was that the settings screen you want?', t.label.toUpperCase(), [
+      { label: 'Yes, use this one', primary: true, run: function () {
+        store.set('settingsMethod', t.method);
+        if (layer) rebuild('set-find-settings');
+        Bezel.toast('Saved: the TV settings tile opens it now');
+      } },
+      { label: 'No, try another way', run: findSettings }
+    ]);
+  }
+
+  Bezel.settingsView = { open: open, close: close, pickDevice: pickDevice, runUpdateCheck: runUpdateCheck, onReturn: onReturn };
 })(window.Bezel);
