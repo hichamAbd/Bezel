@@ -1,12 +1,273 @@
 {
-  "version": "0.2.0",
-  "date": "2026-11-27",
+  "version": "0.3.0",
+  "date": "2026-11-28",
+  "minBase": "0.3.0",
   "notes": [
-    "Studio pictures for every input device instead of line icons.",
-    "The highlighted device now fades into the whole background.",
-    "Bigger input tiles; all four HDMI ports always shown.",
-    "Settings: pick each input's device and see its picture as you cycle.",
-    "Remote fix: arrow keys now reach Settings, Tizen Home and Check Updates.",
-    "Focus stays put when you change a setting."
+    "Now a real TV app: the screen is inside the package, so it works offline and can control the TV.",
+    "Gallery look: the highlighted input or app fills the screen.",
+    "Inputs switch the TV for real, are recognised automatically and update live.",
+    "Pin your own apps; All apps shows the rest with the TV's real icons.",
+    "Updates download on the TV when you press Check, with automatic rollback.",
+    "Dims after 10 minutes to protect the OLED panel."
+  ],
+  "styles": [
+    "css/fonts.css",
+    "css/bezel.css"
+  ],
+  "scripts": [
+    "js/core.js",
+    "js/store.js",
+    "js/catalog.js",
+    "js/themes.js",
+    "js/caps.js",
+    "js/nav.js",
+    "js/updater.js",
+    "js/home.js",
+    "js/apps.js",
+    "js/settings.js",
+    "js/idle.js",
+    "js/main.js"
+  ],
+  "files": [
+    {
+      "path": "css/fonts.css",
+      "bytes": 2287,
+      "sha256": "eb4fb9305592544ae114e99379ea69768ecd26373d80aafe9554c28bbd47ef44"
+    },
+    {
+      "path": "css/bezel.css",
+      "bytes": 17749,
+      "sha256": "44876cabafa272f91ef236d4d0d917cd785a7b27d059cc46a67b8c6a5cc41e59"
+    },
+    {
+      "path": "js/core.js",
+      "bytes": 6076,
+      "sha256": "463a6a004d5ee41c4306b5424b88096d3c0609a06796372e4459c67e892037a0"
+    },
+    {
+      "path": "js/store.js",
+      "bytes": 5197,
+      "sha256": "9e49c6e2f27fb9aae86a8dda83c881581c1d1dfa8fa7fd431d1ed4ad03d8d70a"
+    },
+    {
+      "path": "js/catalog.js",
+      "bytes": 6456,
+      "sha256": "ec87c02132668ea527c688fe67ef84264b5ec1b519dc669414775f68e76c2068"
+    },
+    {
+      "path": "js/themes.js",
+      "bytes": 5759,
+      "sha256": "cf7f489de766d74ed695c9744098c3f3ebefd4c869980733444aeb7aa2d6d937"
+    },
+    {
+      "path": "js/caps.js",
+      "bytes": 11289,
+      "sha256": "5aa5357deca82a4ea2375f0c7a2e7fe37204c687b9ffda7182360338520bcf1f"
+    },
+    {
+      "path": "js/nav.js",
+      "bytes": 7498,
+      "sha256": "4f974cbf0c346d719b861af7b83241a4ba3946e7fb49652d13933bd2c8924ffe"
+    },
+    {
+      "path": "js/updater.js",
+      "bytes": 8764,
+      "sha256": "8b2edf5a64dfffeb64c4903f4372fc14cddc54c922a9c7bfdf75a261d49f3b87"
+    },
+    {
+      "path": "js/home.js",
+      "bytes": 19503,
+      "sha256": "4e542f0356b58ed00ab762a3ed5c0a8ff7feff72ea3a6a55670e2f16d1fb3e64"
+    },
+    {
+      "path": "js/apps.js",
+      "bytes": 5345,
+      "sha256": "ac055e42559018da6c50b42e0ccfc14424f1037b3baf444c54af59207f579b95"
+    },
+    {
+      "path": "js/settings.js",
+      "bytes": 20938,
+      "sha256": "740d91939821e699043e1c7b73cfb4f6b0cc9f66457ecc195ee4c4ef443fe133"
+    },
+    {
+      "path": "js/idle.js",
+      "bytes": 2141,
+      "sha256": "6bd4c2195af33268904bb960ad7273b82e052ffaf81951a719618b508192fd8e"
+    },
+    {
+      "path": "js/main.js",
+      "bytes": 2477,
+      "sha256": "3c3c8bd6ab52598f45e051285204ebe2b70b87f2920800728cb09abdc41ea2f6"
+    },
+    {
+      "path": "fonts/plex-mono-400-latin-ext.woff2",
+      "bytes": 13356,
+      "sha256": "7ba7a2b0f611cda114878d9412ed356481ee5232c7b188ac2fad4d01dd6c4263"
+    },
+    {
+      "path": "fonts/plex-mono-400-latin.woff2",
+      "bytes": 14648,
+      "sha256": "7ced53420784c93cecccb7c27237594f0e41e5a7990581565f0aef8eda9e9d2f"
+    },
+    {
+      "path": "fonts/plex-mono-500-latin-ext.woff2",
+      "bytes": 13400,
+      "sha256": "18f641271b1393a07e1cc09e3528b1abcf4eb7294b454c8a3561d1455abb12c6"
+    },
+    {
+      "path": "fonts/plex-mono-500-latin.woff2",
+      "bytes": 14904,
+      "sha256": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+    },
+    {
+      "path": "fonts/plex-sans-latin-ext.woff2",
+      "bytes": 30964,
+      "sha256": "d160e20920ae4d6556518d352d3af27a74e9b0de3d8fe17b1c1044fc75aa2f81"
+    },
+    {
+      "path": "fonts/plex-sans-latin.woff2",
+      "bytes": 45712,
+      "sha256": "e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470"
+    },
+    {
+      "path": "img/devices/appletv-bg.webp",
+      "bytes": 1548,
+      "sha256": "b82575be49772abd4903db059b224546fac47776c0640f64d8ae887154b1ab58"
+    },
+    {
+      "path": "img/devices/appletv.webp",
+      "bytes": 10694,
+      "sha256": "1a02065903496f9fcb869e1a4b1805d8c5fe22be675e9b33f9b5ddeb762b6d40"
+    },
+    {
+      "path": "img/devices/bluray-bg.webp",
+      "bytes": 1814,
+      "sha256": "ae1016f8d7ab295ce44911f9c0d19c33ae89023eb834e1acbfa687ada01b4b38"
+    },
+    {
+      "path": "img/devices/bluray.webp",
+      "bytes": 15924,
+      "sha256": "f06a9bafc631d59b2e0ca75fc3cbe96fa82cc37507df95d2d827213ac2d7325f"
+    },
+    {
+      "path": "img/devices/cable-bg.webp",
+      "bytes": 1696,
+      "sha256": "5400de663c0e6ceb4f062a3cc74d7a76ee07fa6256bd2fe736b4b3b872518746"
+    },
+    {
+      "path": "img/devices/cable.webp",
+      "bytes": 15376,
+      "sha256": "eca1e19308739b8df996db1bf73b05a5695718839512ff7d89df373d5032c674"
+    },
+    {
+      "path": "img/devices/chromecast-bg.webp",
+      "bytes": 1700,
+      "sha256": "536fa734f9bd8c63c7638ad642f810f1215f013d846aeabe8d1b18a0046d5828"
+    },
+    {
+      "path": "img/devices/chromecast.webp",
+      "bytes": 11188,
+      "sha256": "329ead8a0a435299c404476af62dbb1db9e8405fd21ec12ff287abcb38fe14b0"
+    },
+    {
+      "path": "img/devices/firetv-bg.webp",
+      "bytes": 1470,
+      "sha256": "32d55c0afb1e0109adec8ce7808439de190751a1f8e47d62953ed891d4fb5356"
+    },
+    {
+      "path": "img/devices/firetv.webp",
+      "bytes": 8296,
+      "sha256": "ea0dee4e8461f6a348967e595f2479603a95167c11b79677cf55b088562c100c"
+    },
+    {
+      "path": "img/devices/generic-bg.webp",
+      "bytes": 1686,
+      "sha256": "f2d30b45bc71c25389ed8cec63b431d52b3d8ab5e6e590ab3f56fb3c566f3712"
+    },
+    {
+      "path": "img/devices/generic.webp",
+      "bytes": 12568,
+      "sha256": "31ec0c95007590950b7921be9a768e3cd78fc8f1fb8c4a546b480bc055571b32"
+    },
+    {
+      "path": "img/devices/pc-bg.webp",
+      "bytes": 1534,
+      "sha256": "42ca9ee8f21719af567c1d1580d20ba26c61686f3896ef946a4a21594cc5395a"
+    },
+    {
+      "path": "img/devices/pc.webp",
+      "bytes": 15872,
+      "sha256": "d3c48c185819898896b7380f1ec1e6ea20e6c491dd7ec716a0b2c474392dee3d"
+    },
+    {
+      "path": "img/devices/ps4-bg.webp",
+      "bytes": 1468,
+      "sha256": "5175245afe1bb311bf440084b6e206bcc4433ccf4220693a1249adb8fa901bc4"
+    },
+    {
+      "path": "img/devices/ps4.webp",
+      "bytes": 9650,
+      "sha256": "34b600ca1874d36c97c74f8d8ad6493a8b999db68be22e49959bd2a3dbea7300"
+    },
+    {
+      "path": "img/devices/ps5-bg.webp",
+      "bytes": 1626,
+      "sha256": "4e1ef957aa0404c5bd7cb5e3bc47ac3b27b183d859a72d90fcb17ee6c6f1d04a"
+    },
+    {
+      "path": "img/devices/ps5.webp",
+      "bytes": 8706,
+      "sha256": "66f6d13f2e1bab38004a0e010c574512afb2e9a4269da71a42078526e90cd87a"
+    },
+    {
+      "path": "img/devices/receiver-bg.webp",
+      "bytes": 2036,
+      "sha256": "72a5efe957e64a94a27ef4c4cf17a5f1b9cb0d0afc513b4efbce1550f8f5ce75"
+    },
+    {
+      "path": "img/devices/receiver.webp",
+      "bytes": 14618,
+      "sha256": "47f1ee0b36e9248c17e246163ffd22aef61f1c23703c7fbaed00a0ac453ecce5"
+    },
+    {
+      "path": "img/devices/retro-bg.webp",
+      "bytes": 1778,
+      "sha256": "e82c78c1ba12f1d953a4fd6c55d189c13179c7d4b66b40285bc358ec0dce27ac"
+    },
+    {
+      "path": "img/devices/retro.webp",
+      "bytes": 12620,
+      "sha256": "4e3d1dcf6e314a0a6d5b6158d3ba88f30b0e88bb5ea30a0fb32c30fedeb6b18a"
+    },
+    {
+      "path": "img/devices/shield-bg.webp",
+      "bytes": 1500,
+      "sha256": "1ab97bb253f60f5d9430485dc1f3d54bcf47e2a56cbf60106bede64b4e03d9ab"
+    },
+    {
+      "path": "img/devices/shield.webp",
+      "bytes": 13550,
+      "sha256": "195233afaaced4faa0972b5fed50b9b635559e0eda238b77cdbaf238e99606af"
+    },
+    {
+      "path": "img/devices/switch2-bg.webp",
+      "bytes": 1784,
+      "sha256": "02bab3d0a58523f40f0256538d1c122dd46f05e411b5a416abfe863090d5522f"
+    },
+    {
+      "path": "img/devices/switch2.webp",
+      "bytes": 14556,
+      "sha256": "9cf3be8fe3133f457e7a69fce69e9513ee25d76377314c0326880615c02b3310"
+    },
+    {
+      "path": "img/devices/xbox-bg.webp",
+      "bytes": 1376,
+      "sha256": "51cbefedae82b070f7f826382815e37fd6b795ca4d2a0faacdde6ee69068d2d4"
+    },
+    {
+      "path": "img/devices/xbox.webp",
+      "bytes": 10356,
+      "sha256": "9de0e0e9f1173c72b9c09ec023627d188432e4ae8b016c904174ad95c700d38f"
+    }
   ]
 }

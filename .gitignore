@@ -1,1 +1,7 @@
 tools/render/preview/
+.claude/
+# Personal touches for the copy installed on the TV: never public.
+tizen/personal.js
+# Built packages: published on the Releases page, not in the repo.
+dist/
+*.wgt

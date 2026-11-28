@@ -2,83 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: file:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'">
-<meta name="theme-color" content="#090a0c">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Web preview policy: only Bezel's own files. tools/build_wgt.py removes this
+     line in the TV package, where config.xml's <access> rule limits the network. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#07080a">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/favicon.svg">
-<link rel="stylesheet" href="./css/bezel.css">
+<link rel="stylesheet" href="./css/boot.css">
 <title>Bezel</title>
 </head>
-<body data-theme="instrument">
-  <!-- background layers -->
-  <div class="ambient"></div>
-  <div class="backdrop" id="bd-a"></div>
-  <div class="backdrop" id="bd-b"></div>
-  <div class="grid"></div>
-  <div class="vignette"></div>
-  <div class="reg tl">+</div><div class="reg tr">+</div><div class="reg bl">+</div><div class="reg br">+</div>
-
-  <div class="wrap" id="main">
-    <header>
-      <div class="brand">
-        <div class="mark"></div>
-        <div>
-          <h1>BEZEL</h1>
-          <div class="sub" id="greet">GOOD EVENING</div>
-        </div>
-      </div>
-      <div class="clock">
-        <div class="t" id="clk">—</div>
-        <div class="d" id="date">—</div>
-        <div class="chips">
-          <div class="chip" id="netchip"><span class="dot"></span>READY</div>
-          <div class="chip" id="themechip">INSTRUMENT</div>
-        </div>
-      </div>
-    </header>
-
-    <!-- home content (inputs + apps) is rendered here -->
-    <div id="home"></div>
-
-    <footer>
-      <div class="foot-l">
-        <button class="btn ghosted focusable" id="btn-home" data-fid="btn-home" tabindex="0">
-          <svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 11l9-7 9 7"/><path d="M5 10v9h14v-9"/></svg>TIZEN HOME</button>
-        <button class="btn focusable" id="btn-settings" data-fid="btn-settings" tabindex="0">
-          <svg class="g" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/></svg>SETTINGS</button>
-      </div>
-      <div class="foot-r">
-        <div class="ver" id="ver">v0.1.0</div>
-        <button class="pill focusable" id="pill-update" data-fid="pill-update" tabindex="0">⟳ CHECK UPDATES</button>
-      </div>
-    </footer>
-  </div>
-
-  <!-- fullscreen source view (mock/testing; on TV the real HDMI window shows) -->
-  <div class="sourceview" id="sourceview">
-    <div class="big">INPUT</div>
-    <div class="hint">PREVIEW · PRESS BACK TO RETURN TO BEZEL</div>
-  </div>
-
-  <!-- settings sheet -->
-  <div class="overlay" id="settings">
-    <div class="panel-sheet">
-      <div class="sheet-head">
-        <h2>SETTINGS</h2>
-        <button class="x focusable" id="settings-close" tabindex="0">CLOSE ✕</button>
-      </div>
-      <div id="settings-body"></div>
-    </div>
-  </div>
-
-  <!-- update dialog -->
-  <div class="dialog" id="update-dialog"><div class="dbox"></div></div>
-
-  <!-- toast -->
-  <div class="toast" id="toast"></div>
-
-  <script type="module" src="./js/app.js"></script>
+<body>
+<script src="./js/manifest.js"></script>
+<script src="./js/boot.js"></script>
 </body>
 </html>

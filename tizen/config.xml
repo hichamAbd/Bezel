@@ -1,44 +1,54 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  Bezel — Samsung Tizen TV web-app wrapper (the installable .wgt).
+  Bezel: Samsung Tizen TV package description (becomes config.xml at the
+  root of bezel.wgt; tools/build_wgt.py builds the package).
 
-  This is a HOSTED web app: it loads the real UI from your GitHub Pages
-  site, which caches itself for offline use after the first launch. That
-  is what lets "Check updates" pull new builds with no PC reinstall.
+  Bezel is a PACKAGED app: the whole screen is inside the .wgt, so it starts
+  offline and may use the TV's APIs. (A "hosted" app that loads its screen
+  from a website gets no TV APIs at all on Samsung TVs.)
 
-  If you would rather have the UI baked into the .wgt (offline from the
-  very first second, but every update needs a PC reinstall), see
-  tizen/README.md -> "Bundled (fully offline) variant".
+  Keep `version` equal to BASE_VERSION in js/boot.js. Changing anything here
+  means a reinstall from the PC; raise "minBase" in js/manifest.js too.
 
-  The privileges below are what the capabilities layer needs:
-    application.launch / application.info  -> list & open your TV apps
-    tv.window / tv.audio                   -> show HDMI inputs full screen
-    tv.inputdevice                         -> receive remote-control keys
-    internet                               -> load the hosted UI + updates
-  NOTE: the app id / package may be rewritten by the signing tool.
+  Privileges (all public level):
+    internet            only for "Check for updates" (and only to the
+                        <access> origin below)
+    application.launch  open apps, Samsung Home, TV Settings, the TV viewer
+    application.info    list installed apps
+    tv.window           pick the HDMI source to hand over to the TV viewer
+    tv.inputdevice      receive the colour and number keys
 -->
 <widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
-        id="https://hichamabd.github.io/Bezel" version="0.1.0" viewmodes="maximized">
-  <tizen:application id="BezeLLaunc.Bezel" package="BezeLLaunc" required_version="6.0"/>
-  <content src="https://hichamabd.github.io/Bezel/"/>
+        id="https://hichamabd.github.io/Bezel" version="0.3.0" viewmodes="maximized">
+  <tizen:application id="BezelHome1.Bezel" package="BezelHome1" required_version="6.0"/>
+  <content src="index.html"/>
+  <!-- When the TV opens Bezel again, keep it running instead of reloading. -->
+  <tizen:app-control>
+    <tizen:src name="index.html" reload="disable"/>
+    <tizen:operation name="http://tizen.org/appcontrol/operation/main"/>
+  </tizen:app-control>
   <name>Bezel</name>
   <author>hichamAbd</author>
-  <description>A fast, private, offline launcher for Samsung Tizen TVs.</description>
+  <description>A private, offline home screen for Samsung TVs.</description>
   <icon src="icon.png"/>
 
-  <!-- allow the hosted origin -->
-  <access origin="https://hichamabd.github.io" subdomains="true"/>
-  <tizen:allow-navigation>https://hichamabd.github.io</tizen:allow-navigation>
+  <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+  <tizen:profile name="tv-samsung"/>
 
-  <!-- privileges -->
+  <!-- Network: GitHub Pages of this project only (update check). -->
+  <access origin="https://hichamabd.github.io" subdomains="false"/>
+
   <tizen:privilege name="http://tizen.org/privilege/internet"/>
   <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
   <tizen:privilege name="http://tizen.org/privilege/application.info"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.window"/>
-  <tizen:privilege name="http://tizen.org/privilege/tv.audio"/>
   <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
 
-  <tizen:profile name="tv"/>
+  <!-- Start in the background at power-on so Bezel appears instantly;
+       don't show the TV's "no network" pop-up: Bezel works offline. -->
+  <tizen:metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="true"/>
+  <tizen:metadata key="http://samsung.com/tv/metadata/use.network" value="false"/>
+
   <tizen:setting screen-orientation="landscape" context-menu="disable"
                  background-support="disable" encryption="disable"
                  install-location="auto" hwkey-event="enable"/>

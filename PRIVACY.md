@@ -1,69 +1,77 @@
-# Privacy on your Samsung TV — what Bezel can and can't do
+# Privacy: what Bezel does, and what you can switch off on the TV
 
-Samsung's Tizen TVs collect viewing data by default. Bezel itself collects
-**nothing** — but it can only *guide* you through the TV's own switches, because
-without rooting, an app can't flip system settings for you. Here's the full
-picture, honestly.
+## Bezel itself
 
-## Bezel's own behaviour
+- Collects nothing. No analytics, no ads, no account, no cookies.
+- **One network request, only when you press Check for updates**: it reads
+  `version.json` (and, if you install, the new files) from
+  `hichamabd.github.io`. GitHub sees your public IP address and the time, like
+  any website visit. Nothing else is sent.
+- The TV package only allows that one site (`<access>` in `tizen/config.xml`), so
+  even a bug could not send data elsewhere.
+- Your settings, pins, name and birth month stay on the TV. Your name and birth
+  month are never in the public code.
 
-- No analytics, no ads, no account, no cookies.
-- No outside servers. The one network call is the **update check you press**,
-  which looks at this GitHub repo and nothing else.
-- Everything you set stays on the TV.
+## The TV: what you can switch off without root
 
-## What you can turn off **without root** (Bezel walks you through these)
+Bezel's **Settings › Privacy** has this list with tick boxes. Menu names can vary
+slightly by firmware.
 
-In Bezel: **Settings › Privacy** has this as a checklist with the exact menu
-paths and a button that jumps to the TV's settings. On the TV the menu is:
-**Settings › General & Privacy › Terms & Privacy › Privacy Choices**.
+| Do this | Where | What it stops |
+|---|---|---|
+| Viewing Information Services: **Off** | Settings › All Settings › General & Privacy › Terms & Privacy › Privacy Choices | ACR: the TV identifying what's on screen, on every input |
+| Interest-Based Advertisements: **Off** | same menu | ads targeted from your viewing |
+| Voice Recognition Services: **Off** | same menu | voice data leaving the TV (leave on only if you use voice) |
+| Personalised content, recommendations: **Off** | same menu, if listed | profiling for "Top picks" |
+| DNS server: **94.140.14.14** (AdGuard) | Settings › All Settings › Connection › Network › Network Status › IP Settings › DNS Setting: Enter manually | blocks Samsung's ad and viewing-data servers (see below) |
+| Start with Smart Hub Home: **Off** · Autorun Last App: **On** · Autorun Samsung TV Plus: **Off** | Settings › All Settings › General & Privacy › Start Screen Option | starts on Bezel instead of the ad-filled home |
+| Power On with Mobile, IP Remote: **Off** | Settings › All Settings › Connection › Expert Settings (names vary) | other devices on your network waking or controlling the TV |
+| Developer Mode: **Off** after installing | Apps › 1 2 3 4 5 | a PC on your network installing apps on the TV |
 
-| Turn OFF | What it stops |
-|---|---|
-| **Viewing Information Services (ACR)** | The TV identifying everything you watch, on every input |
-| **Interest-Based Advertising** | Ads targeted from your viewing history |
-| **Voice Recognition Services** | Voice data leaving the TV |
-| **Do Not Sell / Share** (turn ON) | Sale/sharing of your personal info (region-dependent) |
-| **Smart Hub promotions / recommendations** | Ad tiles on Samsung's home |
+Also worth knowing:
 
-Doing these meaningfully cuts what the TV collects, and it's all reversible.
+- **Keep Software Update › Auto Update on.** Security fixes matter more than the
+  small chance that an update renames a menu.
+- **The TV doesn't need your Samsung account for Bezel.** Signing out of it on
+  the TV limits account-linked data; some store features may ask for it.
 
-## What **cannot** be disabled without rooting
+### About the DNS step
 
-These run below the app layer, so no setting — and no app — can stop them on
-retail firmware. They need a root exploit:
+AdGuard DNS is free and needs no account. It answers the TV's "where is this
+server?" questions and refuses known ad and tracking servers, including
+`samsungads.com` and `samsungacr.com`; YouTube, Netflix and the app store keep
+working (tested by the AeroTizen project:
+https://github.com/helalaou/AeroTizen/blob/main/docs/settings.md).
+The trade-off: AdGuard sees which servers the TV looks up, instead of your
+internet provider. To undo: **DNS Setting › Obtain automatically**.
 
-- **ACR traffic that continues after you opt out.** Independent testing has found
-  Samsung TVs still send viewing-related data after ACR is switched off. Only
-  blocking it at the network or stopping the service (root) fully stops it.
-- **The Bixby wake-word microphone.** The "always listening" path can't be
-  guaranteed off from settings alone.
-- **HDMI content monitoring.** Recognition of what's on your HDMI inputs.
-- **Pre-installed Samsung apps** (Promotion, Bixby banner, etc.) — settings can
-  hide them, but not remove them.
+If you later run a network blocker (router, Pi-hole, NextDNS), these Samsung
+domains are safe to block (ads and viewing data; updates and apps keep working):
+`samsungads.com`, `samsungadhub.com`, `tvx.adgrx.com`, `samsungrm.net`,
+`samsungacr.com`, `acr0.samsungcloudsolution.com`, `gpm.samsungqbe.com`.
 
-Bezel lists these in **Settings › Privacy** with a 🔒 **ROOT** tag so you always
-know what's still running.
+## What still can't be switched off without root
 
-## Two ways to go further (optional, for later)
+- **Viewing data sent after opting out.** Independent testing found Samsung TVs
+  keep sending some viewing-related traffic after ACR is off. The DNS step blocks
+  the known servers; only root can stop the service itself.
+- **Voice and wake-word services.** Settings switch the features off; the
+  services behind them keep running.
+- **System apps and background services.** Most can be hidden, few removed.
 
-### 1. Network blocking (no root, needs a little setup)
-If you later run a **Pi-hole / AdGuard Home**, or a router that can block
-domains, a blocklist of Samsung's telemetry hosts stops a lot of the "after
-opt-out" traffic for the whole house. Say the word and I'll add a ready-made
-list to this repo. (You said you don't run one today — so this is parked.)
+## Rooting, later
 
-### 2. Rooting (the full switch-off)
-Rooting your TV is what lets you *actually* kill ACR, the Bixby wake-word and
-HDMI monitoring — people report the TV also gets noticeably faster afterwards.
-It carries real risk (a bad step can brick the TV) and voids warranty, so it's a
-deliberate, separate project.
+Public ways to root some Tizen TVs up to version 9 exist in late 2026, for
+example a security advisory covering Tizen through 9.0
+(https://bishopfox.com/blog/samsung-tizen-os-version-through-9-0) and the
+AeroTizen project's root helper, tested on a 2024 Frame on Tizen 9
+(https://github.com/helalaou/AeroTizen/blob/main/docs/root-cli.md). They are
+young, tested on few models, can void the warranty, and Samsung closes such holes
+in firmware updates (staying on old firmware to keep root is itself a security
+risk).
 
-**Bezel is already built for this.** Everything privileged goes through
-`js/capabilities.js`, which has an empty **root backend** waiting. When/if you
-root, we fill that in and Bezel gains:
-- a real one-press "disable all telemetry",
-- a cleaner Home-button takeover,
-- removing (not just hiding) the bloat apps.
-
-No rewrite — just that one file.
+Bezel is ready for it: everything that touches the TV goes through
+`js/caps.js`, whose empty **RootBackend** is where root-only features would go
+(Home button straight to Bezel, stopping telemetry services, installing updates
+without the PC). Recommendation: wait until a well-tested tool supports your exact
+model and firmware.

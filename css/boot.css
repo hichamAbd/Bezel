@@ -1,0 +1,6 @@
+/* Bezel — the few rules needed before the screen loads (part of the installed
+   base, never replaced by on-TV updates). Keeps the TV black, never white. */
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07080a;color:#f3f5f7}
+.boot-fatal{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;padding:0 12%;text-align:center;font:28px/1.5 system-ui,sans-serif;color:#c5cbd1}
+.boot-fatal small{font-size:20px;color:#8f979f}

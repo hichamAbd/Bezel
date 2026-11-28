@@ -1,0 +1,68 @@
+/* Bezel test double for window.tizen, used only by tools/tv-test.html.
+   It mimics what a Samsung TV reports (HDMI ports with detected names, store
+   apps with icon paths, the TV viewer and Samsung Home apps) so the real
+   Tizen code paths in js/caps.js run in a normal browser. Every call is
+   recorded in window.fakeTizen.calls for inspection. */
+(function () {
+  'use strict';
+  var calls = [];
+  function log(name, args) { calls.push({ name: name, args: Array.prototype.slice.call(args) }); }
+  function later(fn) { setTimeout(fn, 10); }
+
+  var ports = {
+    connected: [
+      { type: 'HDMI', number: 1, editName: 'Xbox Series X', signal: true },
+      { type: 'HDMI', number: 3, editName: 'SHIELD', signal: true }
+    ],
+    disconnected: [
+      { type: 'HDMI', number: 2, editName: 'Nintendo Switch' },
+      { type: 'HDMI', number: 4, editName: 'HDMI 4' },
+      { type: 'TV', number: 1 }
+    ]
+  };
+  var apps = [
+    { id: '3201907018807', name: 'Netflix', show: true, iconPath: '/opt/share/webappservice/apps_icon/FirstScreen/3201907018807/250x250.png' },
+    { id: '111299001912', name: 'YouTube', show: true, iconPath: '' },
+    { id: 'AbCdEfGhIj.Plex', name: 'Plex', show: true, iconPath: '/opt/usr/apps/AbCdEfGhIj/shared/res/icon.png' },
+    { id: 'org.tizen.browser', name: 'Internet', show: true },
+    { id: 'com.samsung.tv.csfs', name: 'Smart Hub', show: true },
+    { id: 'org.tizen.tv-viewer', name: 'TV', show: true },
+    { id: 'org.tizen.settings', name: 'Settings', show: false },
+    { id: 'com.samsung.tv.store', name: 'Apps', show: true },
+    { id: 'Abc1234567.SomeService', name: 'Update service', show: false },
+    { id: 'BezelHome1.Bezel', name: 'Bezel', show: true }
+  ];
+  var listeners = {}, nextId = 1, launchFails = {};
+
+  window.tizen = {
+    systeminfo: {
+      getPropertyValue: function (prop, ok, fail) { log('getPropertyValue', arguments); later(function () { prop === 'VIDEOSOURCE' ? ok(JSON.parse(JSON.stringify(ports))) : fail(new Error('unsupported')); }); },
+      addPropertyValueChangeListener: function (prop, fn) { log('addPropertyValueChangeListener', arguments); listeners[nextId] = fn; return nextId++; },
+      removePropertyValueChangeListener: function (id) { delete listeners[id]; },
+      getCapability: function (key) { return { 'http://tizen.org/feature/platform.version': '9.0', 'http://tizen.org/system/model_name': 'QE55S92D (fake)' }[key] || ''; }
+    },
+    tvwindow: {
+      setSource: function (src, ok) { log('setSource', arguments); later(function () { ok(src, 'MAIN'); }); },
+      show: function (ok) { log('show', arguments); later(function () { ok(['0px', '0px', '1920px', '1080px'], 'MAIN'); }); },
+      hide: function (ok) { log('hide', arguments); later(ok); },
+      getSource: function () { return { type: 'HDMI', number: 3 }; }
+    },
+    application: {
+      getAppsInfo: function (ok) { log('getAppsInfo', arguments); later(function () { ok(JSON.parse(JSON.stringify(apps))); }); },
+      getAppInfo: function (id) { var a = apps.filter(function (x) { return x.id === id; })[0]; if (!a) throw new Error('NotFoundError'); return a; },
+      launch: function (id, ok, fail) { log('launch', arguments); later(function () { launchFails[id] ? fail(new Error('launch denied')) : ok(); }); },
+      getCurrentApplication: function () { return { appInfo: { id: 'BezelHome1.Bezel' }, exit: function () {}, hide: function () {} }; }
+    },
+    tvinputdevice: { registerKey: function (k) { log('registerKey', arguments); } }
+  };
+
+  window.fakeTizen = {
+    calls: calls,
+    // Simulate a device switching on: HDMI 2 gets a signal.
+    plugIn: function (n) {
+      ports.disconnected = ports.disconnected.filter(function (p) { if (p.number === n && p.type === 'HDMI') { ports.connected.push(p); return false; } return true; });
+      Object.keys(listeners).forEach(function (id) { listeners[id](); });
+    },
+    failLaunch: function (id) { launchFails[id] = true; }
+  };
+})();

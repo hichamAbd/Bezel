@@ -1,73 +1,107 @@
-# Bezel — notes for future sessions
+# Bezel: notes for future sessions
 
-A custom launcher for Hicham's **Samsung S92D (2025, Tizen 9)**, built with the
-app-builder skill. He is not a developer and works from an iPhone; a Windows PC
-is available for the one-time install. Keep messages short and plain; explain any
-technical term once.
+A custom home screen for the owner's **Samsung S92D** (55", 2024 model, upgraded to
+Tizen 9; firmware 2130, EU/Spain), built with the app-builder skill. He is not a
+developer; keep messages short and plain and explain any technical term once. A
+Windows PC is used for the one-time install (Git and GitHub CLI are installed
+there).
 
-## What it is
-A Samsung Tizen **web app** that acts as the TV home screen: HDMI inputs + apps +
-settings on one Instrument-style screen. Non-root now, **architected to evolve to
-root** later.
+## History
+- v0.1–0.2 (27 Nov 2026) were a **hosted** .wgt (the TV app loaded its screen from
+  GitHub Pages). Samsung gives hosted apps no TV APIs ("Tizen APIs are not
+  supported in hosted applications",
+  https://developer.samsung.com/smarttv/develop/faq/hosted-applications.html),
+  so nothing could have worked on the TV. Never installed.
+- v0.3.0 (28 Nov 2026): review + rebuild as a **packaged** app with a
+  self-updating screen. Interview decisions below.
 
-## Decisions from the interview
-- **Name:** Bezel. **Look:** "Instrument" — matte black, hairline grid, mono
-  labels, one accent. **Accent is a user setting** (default follows the theme).
-- **Inputs:** picking one **switches the TV fully** to it (tvwindow fullscreen).
-- **Home takeover:** full (Home button → Bezel), no root, reversible. Docs lead
-  with the safe "autorun last app" path, then AeroTizen CLI for true Home rebind.
-- **Updates:** hosted model — the `.wgt` loads the UI from GitHub Pages and caches
-  it offline. "Check updates" compares `version.json`; no PC reinstall.
-- **Themes:** calendar engine — seasons + New Year + **August birthday**. Classy,
-  not cute.
-- **Telemetry:** no DNS blocklist for now (he runs no Pi-hole). In-app guided
-  Settings checklist + documented root path. See PRIVACY.md.
-- **Pictures:** he wants *us* to supply the pictures (no uploads). Each input tile
-  shows an original studio-lit render of its device type (img/devices/<key>.webp),
-  and the focused input fades its soft version (<key>-bg.webp) into the page
-  background. Renders are generic forms — never a brand's real product design,
-  photo or logo. Line icons remain only as a load-failure fallback.
-  To add/change a device: add a scene in tools/render/devices.html (DEVICE == n)
-  + an entry in its DEVICES table and in js/icons.js DEVICE_CATALOG, then run
-  `python3 tools/render/render.py --keys <key>` (headless Chrome, WebGL2), add the
-  key to DEVICES in sw.js, bump versions.
-- **Shelf:** yes, add a Bezel tile.
+## Decisions (v0.3 interview)
+- **Direction:** keep Bezel (not switch to AeroTizen), reuse recipes proven on
+  real Samsung TVs (ideas only, no code copied).
+- **Look: "Gallery"**: the focused tile fills the screen (device render on the
+  right, big title left, hue glow behind); one row at the bottom: inputs, pinned
+  apps, All apps, TV settings; Samsung Home chip + Bezel settings gear at the top.
+  Fonts IBM Plex Sans + Mono (bundled, OFL). Focus is white; accent is small.
+  Min text 1.25rem (20px on the TV).
+- **Inputs:** switch the TV natively. Recognise devices from the TV's names
+  (`editName`), hide empty ports (no signal and nothing known), live updates.
+  Not chosen: "remember last input".
+- **Apps:** only the ones he pins. All apps: hold OK (or Edit pins) to pin/hide.
+- **Updates:** one click on the TV; check only when pressed (no automatic calls).
+- **Home button:** power-on via Autorun Last App now; a Home-return helper
+  (background watcher service, like AeroTizen's) is a later, separate step.
+- **Idle:** dim after 10 min to a drifting clock (OLED).
+- **Calendar:** seasons + solstices/equinoxes, Christmas to Reyes (20 Dec–6 Jan),
+  engineer days (Pi Day, Ada Lovelace Day, Programmers' Day), birth month
+  (August, set on the TV / personal preset; month only, no day).
+- **Privacy:** guide includes AdGuard DNS (94.140.14.14). No automatic network.
+- **Personal data:** name and birth month never in the repo. `tizen/personal.js`
+  (gitignored) holds them for the copy built for his TV:
+  `window.BEZEL_PERSONAL = {"name": "...", "birthMonth": 8};`
+  `python tools/build_wgt.py --personal tizen/personal.js --out dist/bezel-tv.wgt`
 
-## Architecture (the important part)
-`js/capabilities.js` is the seam. Every privileged action resolves
-**root → tizen → mock**. The ROOT backend is intentionally empty; wire it when
-the TV is rooted and nothing else changes. The MOCK backend makes the whole UI
-testable in a plain browser (and on GitHub Pages).
-
-The Tizen branches are written to the published Web Device APIs but **can only be
-verified on the real TV**. They fail soft to mock/no-op. Things to confirm on-device:
-- `tizen.systeminfo VIDEOSOURCE` input list + `tizen.tvwindow.setSource/show`
-- `tizen.application.getAppsInfo` / `launch` (and the Settings + Samsung-Home app
-  IDs — candidates are in capabilities.js; let the user set overrides if wrong).
+## Architecture
+- **Base** (only changes with a PC reinstall): `index.html`, `css/boot.css`,
+  `js/manifest.js`, `js/boot.js`, `tizen/config.xml`. `BASE_VERSION` in boot.js
+  must equal config.xml `version`.
+- **Screen** (updatable from the TV): the files in `js/manifest.js` (`styles`,
+  `scripts`) plus `fonts/*.woff2` and `img/devices/*.webp`. Classic scripts on a
+  `window.Bezel` namespace, loaded in order by boot.js.
+- **Updates:** `version.json` = manifest + every file's size and SHA-256
+  (generated by `tools/release.py`). The TV downloads all files, verifies them,
+  stores them in IndexedDB (`bezel-ui`), and boot.js runs them from blob: URLs on
+  trial. Script error / no `Bezel.bootDone()` within 15 s / 2 failed starts =>
+  marked bad, back to the built-in copy. Back x3 at start = built-in copy.
+  `minBase` in the manifest forces a PC reinstall for base changes.
+- **`js/caps.js` is the only file that talks to the TV.** Order: RootBackend
+  (empty, for a rooted future) → Tizen → demo. Proven recipes (AeroTizen, tested
+  on retail TVs incl. Tizen 9):
+  - inputs: `tizen.systeminfo.getPropertyValue('VIDEOSOURCE')` (+ change listener);
+    switch = `tvwindow.setSource(src, ok, err, 'MAIN')` then
+    `application.launch('org.tizen.tv-viewer')`; fallback `tvwindow.show` fullscreen
+    inside Bezel (Back hides it);
+  - Samsung Home = `com.samsung.tv.csfs`; TV Settings app ID unverified
+    (candidates in caps.js; user can pick in Settings › Advanced);
+  - app icons: `/opt/share/webappservice/apps_icon/{all|FirstScreen}/<storeId>/…png`
+    then `iconPath`.
+  Unverified on his TV: everything Tizen. The **TV check** screen (Settings ›
+  Advanced) shows APIs, app IDs and ports; ask him for a photo of it.
+- **Security:** no innerHTML with data (core.js `el()`), settings sanitized on
+  load (store.js), update paths/sizes/hashes validated (updater.js), network
+  limited by config.xml `<access origin="https://hichamabd.github.io">`. The web
+  preview has a strict CSP; the TV build strips it (build_wgt.py) until a CSP is
+  verified on the TV (file:// + blob: scripts).
+- `sw.js` is a kill switch that removes the old v0.1/0.2 preview cache. Keep it.
 
 ## House rules (applied)
-No tracking, no accounts, no outside servers except the user-pressed update check
-(same-origin `version.json`). CSP in `index.html` is `self`-only (+ data:/file:
-for images). Local-only storage namespaced `bezel.*`. Export/import for recovery.
-Light + dark: the TV UI is dark by design (matte black); fine.
+No tracking, accounts or outside servers; the only network call is the pressed
+update check (same site). Fonts and pictures are in the repo. Storage keys start
+with `bezel.`. Public repo: no personal data in code, docs or commits (commits are
+authored "Claude <noreply@anthropic.com>"). The TV UI is dark by design.
 
-## Publish / how it's hosted
-Single branch **`gh-pages`** (auto-enables Pages). Live at
-`https://hichamabd.github.io/Bezel/`. To publish a change: edit files, bump
-`js/version.js`, `version.json` and the cache name in `sw.js`, push to `gh-pages`,
-confirm the pages build succeeded. The `.wgt` wrapper lives in `tizen/` and rarely
-changes (it only points at the Pages URL).
+## Test
+- Serve the repo root (`python -m http.server 8765`), open `/` (demo) or
+  `/tools/tv-test.html` (fake TV: tools/fake-tizen.js). Add `?simulateTv=1` to
+  tv-test to exercise the downloaded-update path (install from the same server by
+  setting `Bezel.updater.UPDATE_BASE`).
+- Screenshots: headless Chrome 1920×1080, fresh profile, with
+  `?still=1&moves=right,right,ok` / `open=apps|settings` / `idle=1`.
+- Remote = arrows, Enter (hold for options), Back/Esc. Every focusable has a
+  stable `data-fid`.
 
-## To change Bezel
-Edit the relevant `js/` module (they're small and focused). Re-run the headless
-test (serve the folder, load in Chrome at 1920×1080, check console + screenshots).
-Drive it with **arrow keys + Enter + Escape only** — that is the TV remote. Every
-focusable needs a stable `data-fid` so focus survives re-renders; left/right only
-move within a row; the home focus root is `#main` (header + rows + footer).
-Bump version, push to `gh-pages`. Update the Shelf entry only if the name/purpose
-/URL changes.
+## Publish
+1. Bump `version` (+ notes, `minBase` if the base changed) in `js/manifest.js`.
+2. `python tools/release.py` (refreshes version.json hashes).
+3. Commit and push to **`gh-pages`** (standing permission for his app repos).
+   Pages publishes the preview + update files; the workflow rebuilds `bezel.wgt`
+   on the "launcher" release when manifest/boot/tizen change.
+4. Check: Pages build succeeded; workflow run succeeded; TV: Settings › Check
+   for updates.
+- Shelf (hichamAbd/Shelf) lists Bezel; update it only if the name/URL changes.
+- Device pictures: `tools/render/devices.html` + `render.py` (headless Chrome,
+  WebGL2); add the key to `catalog.js` DEVICES.
 
-## Session GitHub note
-Only `gh api repos/OWNER/REPO/...` works; `gh pr`/`gh issue`/`gh repo create` and
-tag pushes are refused. Push straight to `gh-pages` (standing permission for his
-own app repos).
+## Ideas for later
+Home-return watcher service; Live TV tile (VIDEOSOURCE type TV); per-app
+backdrops from the TV's artwork; verified CSP on the TV; restore last good
+update instead of built-in on failure.

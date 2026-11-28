@@ -1,13 +1,13 @@
 name: Build Bezel .wgt
 
-# Rebuilds the installable wrapper whenever the Tizen config changes,
-# and publishes it to the "launcher" release so the Install guide's
-# "latest" link always points at a fresh download.
+# Builds the installable package (the whole screen inside, no personal data)
+# and publishes it to the "launcher" release, so INSTALL.md's link always
+# points at the current build. Runs when the version or the TV wrapper changes.
 on:
   workflow_dispatch:
   push:
     branches: [gh-pages]
-    paths: ['tizen/config.xml', 'tizen/icon.png']
+    paths: ['js/manifest.js', 'js/boot.js', 'tizen/**', 'tools/build_wgt.py']
 
 permissions:
   contents: write
@@ -16,26 +16,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
 
       - name: Package .wgt
-        run: |
-          cd tizen
-          zip -X -q ../bezel.wgt config.xml icon.png
-          cd ..
-          unzip -l bezel.wgt
-
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: bezel-wgt
-          path: bezel.wgt
+        run: python3 tools/build_wgt.py --out bezel.wgt
 
       - name: Publish to the 'launcher' release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete launcher --yes --cleanup-tag 2>/dev/null || true
+          gh release delete launcher --yes --cleanup-tag || true
           gh release create launcher bezel.wgt \
             --title "Bezel launcher (.wgt)" \
-            --notes "Install with Apps2Samsung or Tizen Studio — see INSTALL.md. This file points at the hosted UI, so the UI itself updates without reinstalling."
+            --notes "Install from a PC with Apps2Samsung: Install tab › Install a file… › bezel.wgt. See INSTALL.md. Later screen updates install from the TV itself (Settings › Check for updates)."

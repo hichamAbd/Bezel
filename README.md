@@ -1,77 +1,54 @@
 # Bezel
 
-A fast, private, offline launcher for Samsung Tizen TVs — inputs, apps and
-settings on one calm **instrument-style** home screen, with themes that shift
-quietly through the seasons.
+A private, offline home screen for Samsung TVs: your HDMI devices, your apps and
+the TV's settings in one calm, cinematic screen.
 
-**Live:** https://hichamabd.github.io/Bezel/
-
-![Bezel home](icons/bezel-512.png)
+**Preview:** https://hichamabd.github.io/Bezel/ (a web demo with sample devices
+and apps; arrow keys, Enter and Esc work like the remote)
 
 ## What it does
 
-- **Inputs** — your HDMI sources (Xbox, Switch 2, Shield, PS5, …) as big picture
-  tiles you pick with the remote. Choosing one switches the TV to it. Each device
-  has its own studio-style picture, and the highlighted one fades into the whole
-  background. Pick which device sits on which port in Settings.
-- **Apps** — your installed TV apps, auto-detected.
-- **Settings** — one tap to the TV's own settings.
-- **Tizen Home** — a small, deliberate button back to Samsung's hub.
-- **Ambient background** that follows whatever tile you're on.
-- **Calendar themes** — subtle accent/background shifts for the seasons, New
-  Year, and your August birthday. The accent is also a plain setting.
-- **No tracking** — nothing is collected, no accounts, no outside servers
-  (the only network call is the update check you press, against this repo).
-- **Offline** — works with no internet once it has loaded.
-- **Update check** — pulls new builds from this GitHub with no PC reinstall.
+- **Inputs**: every HDMI device as a picture tile, recognised from the name the
+  TV detects (Xbox, PlayStation, Switch, Shield…). OK switches the TV to it for
+  real, like the Source menu, so Game Mode, HDR and the TV remote's control of the
+  device keep working. Empty ports are hidden; tiles update when a device turns on.
+- **Apps**: only the apps you pin, with the TV's own icons. **All apps** holds the
+  rest; hold OK to pin or hide.
+- **Gallery look**: the highlighted tile fills the screen with its picture and
+  colour, its name in large type.
+- **Calendar**: quiet colour shifts for the seasons and solstices, Christmas to
+  Reyes, engineer days (Pi Day, Ada Lovelace Day, Programmers' Day) and your
+  birth month.
+- **Samsung Home** and **TV settings** one press away.
+- **OLED care**: dims to a drifting clock after 10 minutes.
+- **Updates on the TV**, only when you press Check, with automatic rollback.
+- **Privacy**: no tracking, no accounts; see [PRIVACY.md](PRIVACY.md), which also
+  lists what to switch off on the TV.
 
-## Try it now (no install)
+## Install
 
-Open **https://hichamabd.github.io/Bezel/** in your TV's web browser to see the
-full UI, themes and settings. (Switching inputs and launching apps only work in
-the installed app — see below — because only an installed Tizen app may use
-those TV controls.)
-
-## Install as a real launcher
-
-See **[INSTALL.md](INSTALL.md)** — install once from a Windows PC, then it runs
-on the TV by itself and can take over the Home button (no root, reversible).
-
-## Privacy & what needs root
-
-See **[PRIVACY.md](PRIVACY.md)** — the no-root privacy checklist Bezel guides you
-through, and the short list of things that can only be switched off by rooting.
-
-## How it's built
-
-Plain HTML/CSS/JS, no build step — the repo is exactly what runs.
-
-```
-index.html            the launcher screen
-css/bezel.css         the Instrument design system (all colours are tokens)
-js/app.js             rendering, actions, settings
-js/capabilities.js    the seam: Tizen APIs now, root-ready stubs for later
-js/themes.js          the calendar theme engine
-js/nav.js             remote-control spatial navigation
-js/storage.js         local, on-device settings (+ export/import)
-js/update.js          GitHub update check
-sw.js                 offline cache
-img/devices/          the device pictures (+ soft background versions)
-tools/render/         the 3D renderer that makes those pictures
-tizen/                the installable .wgt wrapper (config + icon)
-```
-
-The device pictures are original renders of generic device shapes, made by a
-small ray-marching renderer in `tools/render/` — no product photos, no logos.
-
-The **capabilities layer** is the important part: every privileged action
-(switch input, launch app, list apps) goes through `js/capabilities.js`, which
-tries a *root* backend, then the *Tizen* Web APIs, then a *mock* so the UI runs
-in any browser. Rooting the TV later = fill in the root backend; nothing else
-changes.
+[INSTALL.md](INSTALL.md): once, from a Windows PC, with Apps2Samsung.
 
 ## Your data
 
-Everything you set stays in the TV's own browser storage, namespaced `bezel.*`.
-A TV can clear that, so **Settings › Data › Export** saves a backup you can
-re-import.
+Settings stay on the TV (browser storage, keys starting with `bezel.`). Nothing
+is sent anywhere. If the TV clears them, Bezel starts with defaults and you pin
+your apps again.
+
+## How it's built
+
+Plain HTML, CSS and JavaScript, no build step: the repo is exactly what runs.
+
+```
+index.html            the page (loads the loader)
+js/boot.js            loader: built-in screen or a downloaded update, with rollback
+js/manifest.js        version and the list of screen files
+js/caps.js            the only file that talks to the TV (root → Tizen → demo)
+js/home.js            home screen;  js/apps.js  All apps;  js/settings.js  Settings
+js/nav.js             remote-control navigation;  js/updater.js  updates
+js/themes.js          calendar themes;  js/store.js  settings;  js/idle.js  dimming
+css/                  Gallery design;  fonts/  IBM Plex (OFL)
+img/devices/          original device renders (tools/render makes them)
+tizen/config.xml      the TV package description
+tools/                build_wgt.py, release.py, a fake TV for testing
+```

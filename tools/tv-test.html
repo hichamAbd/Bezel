@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Test page: runs Bezel against a fake TV (tools/fake-tizen.js) so the
+     Samsung code paths can be exercised in a normal browser. blob: is allowed
+     like on the TV, where a downloaded update runs from blob: URLs. Add
+     ?simulateTv=1 to test that path. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' blob:; img-src 'self' blob:; font-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'">
+<base href="../">
+<link rel="stylesheet" href="css/boot.css">
+<title>Bezel · fake TV</title>
+</head>
+<body>
+<script src="tools/fake-tizen.js"></script>
+<script src="js/manifest.js"></script>
+<script src="js/boot.js"></script>
+</body>
+</html>
