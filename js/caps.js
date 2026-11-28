@@ -28,12 +28,21 @@
 
   var VIEWER_APP = 'org.tizen.tv-viewer';
   var SAMSUNG_HOME_APP = 'com.samsung.tv.csfs';
-  // The settings screen: first the standard Tizen request (no app ID needed),
-  // then app IDs seen on Samsung TVs. Only IDs installed on this TV are tried.
+  // The settings screen: app IDs seen on Samsung TVs (only those installed on
+  // this TV are tried; com.samsung.tv.coba.setting is the 2024+ "coba" menu,
+  // found on an S92D with Tizen 9), then the standard Tizen request.
   var SETTINGS_OPERATION = 'http://tizen.org/appcontrol/operation/setting';
-  var SETTINGS_APPS = ['org.tizen.settings-tv-ref', 'org.tizen.settings', 'com.samsung.tv.settings', 'org.tizen.tv-settings'];
+  var SETTINGS_APPS = ['com.samsung.tv.coba.setting', 'com.samsung.tv.quicksetting',
+    'org.tizen.settings-tv-ref', 'org.tizen.settings', 'com.samsung.tv.settings', 'org.tizen.tv-settings'];
   var SETTINGS_LIKE = /setting|ajuste|configura/i;
   var HIDDEN_APP = /service|emanual|companion|dummy|widget|tv-viewer|hbbtv|csfs/i;
+  // A TV reports hundreds of apps (520 on an S92D), most of them Samsung's own
+  // plumbing. Store apps have numeric IDs or a 10-character package ID; a few
+  // preinstalled apps people use have system IDs. Everything else is "system"
+  // and stays behind "Show system apps" in All apps.
+  var STORE_APP_ID = /^(\d{6,}|[A-Za-z0-9]{10}\.[\w\-]+)$/;
+  var USEFUL_SYSTEM_APPS = ['org.tizen.browser', 'com.samsung.tv.store', 'org.tizen.netflix-app'];
+  var PLUMBING_NAME = /service|daemon|widget|popup|dummy|test|engine|agent|framework|resources|launcher|helper|watcher|plugin|^app$/i;
   var ICON_CACHE = '/opt/share/webappservice/apps_icon/';
   var ICON_CACHE_ID = /\/apps_icon\/(?:all|FirstScreen)\/(\d+)\//;
   var FULLSCREEN = ['0px', '0px', '1920px', '1080px'];
@@ -141,10 +150,12 @@
     var me = selfId();
     return call(function (ok, fail) { T.application.getAppsInfo(ok, fail); }).then(function (list) {
       return (list || []).filter(function (a) {
-        return a && a.id && a.name && a.show !== false && a.id !== me &&
-          !HIDDEN_APP.test(a.id) && !HIDDEN_APP.test(a.name);
+        var name = String(a && a.name || '').trim();
+        return a && a.id && name && a.show !== false && a.id !== me &&
+          !HIDDEN_APP.test(a.id) && !HIDDEN_APP.test(name) && !PLUMBING_NAME.test(name);
       }).map(function (a) {
-        return { id: a.id, name: String(a.name).slice(0, 40), icons: iconSources(a) };
+        var system = !STORE_APP_ID.test(a.id) && USEFUL_SYSTEM_APPS.indexOf(a.id) < 0;
+        return { id: a.id, name: String(a.name).trim().slice(0, 40), icons: iconSources(a), system: system };
       }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     });
   }
@@ -182,10 +193,10 @@
     var chosen = Bezel.store.get('settingsAppId');
     var first = chosen ? launch(chosen) : Promise.reject(new Error('no app chosen'));
     return first.catch(function () {
+      return launchFirst(SETTINGS_APPS.filter(appExists));
+    }).catch(function () {
       if (!has(['application', 'launchAppControl']) || !T.ApplicationControl) throw new Error('no app control');
       return launchOperation(SETTINGS_OPERATION);
-    }).catch(function () {
-      return launchFirst(SETTINGS_APPS.filter(appExists));
     }).then(function () { return { mode: 'native' }; });
   }
 

@@ -5,13 +5,14 @@
    (js/boot.js + tizen/config.xml) this screen can run on; raise it only when a
    change needs a reinstall from the PC. */
 window.BEZEL_MANIFEST = {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "TV check: Show as QR code. Scan it with your phone to copy the TV's details and app list.",
-    "TV settings tile: asks the TV for its settings screen the standard way, then tries known app IDs.",
-    "Settings › Advanced › TV Settings app: shows only likely matches, with Show all apps."
+    "TV settings tile opens your TV's Settings (com.samsung.tv.coba.setting, found with TV check).",
+    "All apps shows your apps; Samsung's own system apps are behind Show system apps.",
+    "TV check fits in one QR code again.",
+    "Recognises Samsung home theatre systems (HT-...)."
   ],
   "styles": ["css/fonts.css", "css/bezel.css"],
   "scripts": [

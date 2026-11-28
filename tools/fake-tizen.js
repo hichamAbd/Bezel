@@ -16,7 +16,7 @@
     ],
     disconnected: [
       { type: 'HDMI', number: 2, editName: 'Nintendo Switch' },
-      { type: 'HDMI', number: 4, editName: 'HDMI 4' },
+      { type: 'HDMI', number: 4, editName: 'HT-RT3' },
       { type: 'TV', number: 1 }
     ]
   };
@@ -30,7 +30,16 @@
     { id: 'org.tizen.settings', name: 'Settings', show: false },
     { id: 'com.samsung.tv.store', name: 'Apps', show: true },
     { id: 'Abc1234567.SomeService', name: 'Update service', show: false },
-    { id: 'BezelHome1.Bezel', name: 'Bezel', show: true }
+    { id: 'BezelHome1.Bezel', name: 'Bezel', show: true },
+    // what a real S92D also reports (Samsung's own apps and plumbing)
+    { id: 'com.samsung.tv.coba.setting', name: 'Settings', show: true },
+    { id: 'com.samsung.tv.quicksetting', name: 'QuickSetting', show: true },
+    { id: 'com.samsung.tv.cobalt-app-9224', name: 'App', show: true },
+    { id: 'org.tizen.AgingApp', name: 'AgingApp', show: true },
+    { id: 'com.samsung.tv.ambient-support', name: 'AmbientSupport', show: true },
+    { id: 'org.tizen.rm-network-status', name: ' Network status widget ', show: true },
+    { id: 'com.samsung.tv.acr', name: 'ACRServiceApp', show: false },
+    { id: 'org.volt.apps', name: 'Apps', show: true }
   ];
   var listeners = {}, nextId = 1, launchFails = {};
 

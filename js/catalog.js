@@ -19,7 +19,7 @@
     { key: 'chromecast', label: 'Google TV',         hue: 265, match: /chromecast|google\s*tv/i },
     { key: 'bluray',     label: 'Blu-ray player',    hue: 190, match: /blu-?ray|\bbd\b|uhd\s*player|\bdvd\b|disc/i },
     { key: 'pc',         label: 'PC',                hue: 180, match: /\bpc\b|computer|laptop|desktop|\bnuc\b|\bmac\b|steam\s*deck/i },
-    { key: 'receiver',   label: 'AV receiver',       hue: 40,  match: /receiver|\bavr\b|denon|marantz|yamaha|onkyo|sonos|sound\s*bar|soundbar/i },
+    { key: 'receiver',   label: 'AV receiver',       hue: 40,  match: /receiver|\bavr\b|denon|marantz|yamaha|onkyo|sonos|sound\s*bar|soundbar|home\s*theat|\bht-/i },
     { key: 'retro',      label: 'Retro console',     hue: 300, match: /retro|\bsnes\b|\bnes\b|mega\s*drive|genesis|analogue|mister/i },
     { key: 'cable',      label: 'TV box',            hue: 52,  match: /cable|\bsat\b|set-?top|\bstb\b|decoder|descodificador|movistar|\bsky\b|freeview/i },
     { key: 'generic',    label: 'HDMI device',       hue: 200, match: null }

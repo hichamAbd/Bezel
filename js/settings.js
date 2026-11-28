@@ -335,15 +335,14 @@
     });
   }
 
-  // The TV check plus every app on the TV, as QR codes to scan with a phone.
+  // The TV check as a QR code to scan with a phone (one code; a long check is
+  // split over a few). The full app list is left out: a TV has hundreds.
   function showQr(lines) {
-    caps.listAllApps().catch(function () { return []; }).then(function (apps) {
+    Promise.resolve().then(function () {
       var text = ['Bezel TV check, ' + new Date().toISOString().slice(0, 16).replace('T', ' ')]
         .concat(lines.map(function (l) { return l[0] + ': ' + l[1]; }))
-        .concat(['Apps (' + apps.length + '):'])
-        .concat(apps.map(function (a) { return a.id + ' | ' + a.name + (a.show === false ? ' | hidden' : ''); }))
         .join('\n');
-      var parts = Bezel.qr.pages(text, 900), page = 0;
+      var parts = Bezel.qr.pages(text, 1400), page = 0;
       var veil = el('div', { class: 'veil' }), box = el('div', { class: 'dialog qr-dialog' });
       var close = function () { if (!veil.parentNode) return; veil.remove(); nav.pop(); };
       function go(delta) { page = Bezel.util.clamp(page + delta, 0, parts.length - 1); draw(delta > 0 ? 'qr-next' : 'qr-prev'); }

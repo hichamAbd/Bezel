@@ -11,12 +11,13 @@
   var nav = Bezel.nav, store = Bezel.store, home = Bezel.home;
   var GRID_MARGIN_PX = 140;
 
-  var layer = null, showHidden = false, editMode = false, scroll = 0;
+  var layer = null, showHidden = false, showSystem = false, editMode = false, scroll = 0;
 
   function open(opts) {
     if (layer) return;
     editMode = !!(opts && opts.edit);
     showHidden = false;
+    showSystem = false;
     scroll = 0;
     var root = el('div', { class: 'layer apps-layer', id: 'apps-layer' });
     D.screen().appendChild(root);
@@ -40,12 +41,14 @@
     var root = D.clear(layer.root);
     var hidden = store.get('hiddenApps'), pins = home.pins();
     var all = home.state.apps;
-    var apps = all.filter(function (a) { return showHidden || hidden.indexOf(a.id) < 0; });
-    var hiddenCount = all.filter(function (a) { return hidden.indexOf(a.id) >= 0; }).length;
+    var systemCount = all.filter(function (a) { return a.system; }).length;
+    var mine = all.filter(function (a) { return showSystem || !a.system; });
+    var apps = mine.filter(function (a) { return showHidden || hidden.indexOf(a.id) < 0; });
+    var hiddenCount = mine.filter(function (a) { return hidden.indexOf(a.id) >= 0; }).length;
 
     root.appendChild(el('header', { class: 'apps-head' }, [
       el('div', { class: 'eyebrow', text: editMode ? 'LIBRARY · EDITING' : 'LIBRARY' }),
-      el('h2', { class: 'apps-title', text: showHidden ? 'All apps, with hidden ones' : 'All apps' }),
+      el('h2', { class: 'apps-title', text: showSystem ? 'All apps, with Samsung system apps' : showHidden ? 'All apps, with hidden ones' : 'All apps' }),
       el('div', { class: 'apps-sub', text: apps.length + ' apps · ' +
         (editMode ? 'OK to pin or hide an app' : 'OK opens · Hold OK to pin or hide') })
     ]));
@@ -72,6 +75,9 @@
       hiddenCount ? el('button', { class: 'chip focusable', fid: 'lib-hidden', group: 'foot',
         onclick: function () { showHidden = !showHidden; rebuild('lib-hidden'); } },
         [D.icon('eye'), showHidden ? 'Hide hidden apps' : 'Show hidden apps (' + hiddenCount + ')']) : null,
+      systemCount ? el('button', { class: 'chip focusable', fid: 'lib-system', group: 'foot',
+        onclick: function () { showSystem = !showSystem; scroll = 0; rebuild('lib-system'); } },
+        [D.icon('tv'), showSystem ? 'Hide system apps' : 'Show system apps (' + systemCount + ')']) : null,
       el('button', { class: 'chip focusable', fid: 'lib-close', group: 'foot', onclick: close }, [D.icon('home'), 'Back to home'])
     ]));
   }

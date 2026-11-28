@@ -1,11 +1,12 @@
 {
-  "version": "0.3.2",
+  "version": "0.3.3",
   "date": "2026-11-28",
   "minBase": "0.3.0",
   "notes": [
-    "TV check: Show as QR code. Scan it with your phone to copy the TV's details and app list.",
-    "TV settings tile: asks the TV for its settings screen the standard way, then tries known app IDs.",
-    "Settings \u203a Advanced \u203a TV Settings app: shows only likely matches, with Show all apps."
+    "TV settings tile opens your TV's Settings (com.samsung.tv.coba.setting, found with TV check).",
+    "All apps shows your apps; Samsung's own system apps are behind Show system apps.",
+    "TV check fits in one QR code again.",
+    "Recognises Samsung home theatre systems (HT-...)."
   ],
   "styles": [
     "css/fonts.css",
@@ -49,8 +50,8 @@
     },
     {
       "path": "js/catalog.js",
-      "bytes": 6456,
-      "sha256": "ec87c02132668ea527c688fe67ef84264b5ec1b519dc669414775f68e76c2068"
+      "bytes": 6475,
+      "sha256": "ed16ef7143888c6d3055ee00cc7398749345d99a8fa2316b84f5829176142886"
     },
     {
       "path": "js/themes.js",
@@ -59,8 +60,8 @@
     },
     {
       "path": "js/caps.js",
-      "bytes": 12518,
-      "sha256": "8270e1fc82334d548a822388ff9962ebd22f5b8c1ae490dd5aa84e4a18d19de3"
+      "bytes": 13426,
+      "sha256": "2646c7c29a30bc0e83b26a978c9ee41c83abc63ebc78e355b341ccb7362aa001"
     },
     {
       "path": "js/nav.js",
@@ -79,18 +80,18 @@
     },
     {
       "path": "js/home.js",
-      "bytes": 19503,
-      "sha256": "4e542f0356b58ed00ab762a3ed5c0a8ff7feff72ea3a6a55670e2f16d1fb3e64"
+      "bytes": 19535,
+      "sha256": "b7f1b7d516ce4bed75ed62368c0ee604158c0aca0c6fdd3f1258a2725120e709"
     },
     {
       "path": "js/apps.js",
-      "bytes": 5345,
-      "sha256": "ac055e42559018da6c50b42e0ccfc14424f1037b3baf444c54af59207f579b95"
+      "bytes": 5895,
+      "sha256": "7321160bc6109eeea2cb774c4423faa617cddaac81b663e6ccd3feda49cfd580"
     },
     {
       "path": "js/settings.js",
-      "bytes": 23872,
-      "sha256": "7ee08c2aeeb88dd962824572656a411d68cedbc53e8523bfee758177e6aec31f"
+      "bytes": 23746,
+      "sha256": "d50e0a7c32893241d8ce4ad2e67fe6519a96845d2f29847bf9d437f6ecd0483c"
     },
     {
       "path": "js/idle.js",

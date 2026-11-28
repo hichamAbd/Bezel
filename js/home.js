@@ -177,7 +177,7 @@
         function () { Bezel.appsView.open(); }));
     }
     apps.push(utilTile('all-apps', 'grid', 'All apps',
-      { eyebrow: 'LIBRARY', title: 'All apps', meta: state.apps.length + ' apps on this TV · Pin your favourites here', art: { kind: 'icon', icon: 'grid' }, backdrop: { hue: 200 } },
+      { eyebrow: 'LIBRARY', title: 'All apps', meta: state.apps.filter(function (a) { return !a.system; }).length + ' apps · Pin your favourites here', art: { kind: 'icon', icon: 'grid' }, backdrop: { hue: 200 } },
       function () { Bezel.appsView.open(); }));
     apps.push(utilTile('tv-settings', 'tv', 'TV settings',
       { eyebrow: 'SYSTEM', title: 'TV settings', meta: 'Picture, sound, network and privacy', art: { kind: 'icon', icon: 'gear' }, backdrop: { hue: 210 } },
