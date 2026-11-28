@@ -1,5 +1,8 @@
 # Bezel: notes for future sessions
 
+> Full context for a UI overhaul or bigger changes: **[docs/AI-BRIEF.md](docs/AI-BRIEF.md)**
+> (platform limits, architecture, what is verified on the TV, open problems, ideas).
+
 A custom home screen for the owner's **Samsung S92D** (55", 2024 model, upgraded to
 Tizen 9; firmware 2130, EU/Spain), built with the app-builder skill. He is not a
 developer; keep messages short and plain and explain any technical term once. A
